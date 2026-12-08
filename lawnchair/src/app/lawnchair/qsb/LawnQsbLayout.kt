@@ -17,6 +17,7 @@ import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.animateToAllApps
+import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.launcher
 import app.lawnchair.preferences.observeAsState
 import app.lawnchair.preferences.preferenceManager
@@ -132,6 +133,7 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                             state = state,
                             style = style,
                             actions = actions,
+                            glass = remember(context) { FallbackBlur.isSearchGlassEnabled(context) },
                         )
                     }
                 }

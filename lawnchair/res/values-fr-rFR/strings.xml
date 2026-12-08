@@ -863,6 +863,10 @@
     <string name="lawnchair_action_failed">Échec du déclenchement de l\'action</string>
     <string name="please_wait">Veuillez patienter…</string>
     <string name="fallback_blur_label">Flou de secours</string>
+    <string name="fallback_blur_dock_label">Flouter le fond du dock</string>
+    <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>
+    <string name="fallback_blur_folders_label">Flouter le fond des dossiers</string>
+    <string name="fallback_blur_search_label">Flouter le fond de la barre de recherche</string>
     <string name="fallback_blur_status_label">État du flou du fond d’écran</string>
     <string name="fallback_blur_status_loaded">Fond d’écran flouté ✓</string>
     <string name="fallback_blur_status_no_permission">Accès au fond d’écran refusé — touchez pour autoriser « Accès à tous les fichiers »</string>

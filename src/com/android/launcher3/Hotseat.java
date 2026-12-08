@@ -222,7 +222,12 @@ public class Hotseat extends FrameLayout implements Insettable {
         GradientDrawable background = new GradientDrawable();
         background.setColor(finalColor);
         background.setCornerRadius(cornerRadius);
-        InsetDrawable bg = new InsetDrawable(background,
+        // Fork: frosted-glass dock on devices without window blurs (Samsung One UI).
+        android.graphics.drawable.Drawable inner = background;
+        if (app.lawnchair.blur.FallbackBlur.isDockGlassEnabled(getContext())) {
+            inner = new app.lawnchair.blur.GlassDrawable(this, background, cornerRadius);
+        }
+        InsetDrawable bg = new InsetDrawable(inner,
                 insetHorizontalLeft, insetVerticalTop, insetHorizontalRight, insetVerticalBottom);
         setBackground(bg);
     }

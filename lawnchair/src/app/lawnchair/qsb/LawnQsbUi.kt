@@ -31,13 +31,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +55,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.lawnchair.blur.FallbackBlur
+import app.lawnchair.blur.GlassPainter
 import app.lawnchair.qsb.providers.Google
 import app.lawnchair.qsb.providers.GoogleGo
 import app.lawnchair.qsb.providers.PixelSearch
@@ -335,8 +347,13 @@ fun LawnQsbUi(
     style: QsbStyle,
     actions: QsbActions,
     modifier: Modifier = Modifier,
+    glass: Boolean = false,
 ) {
     val density = LocalDensity.current
+
+    // Fork: frosted-glass background on devices without window blurs (Samsung One UI).
+    val glassVersion by FallbackBlur.bitmapVersion.collectAsState()
+    var glassOrigin by remember { mutableStateOf(Offset.Zero) }
 
     val cornerRadius = with(density) { style.cornerRadiusPx.toDp() }
     val strokeWidth = with(density) { style.strokeWidthPx.toDp() }
@@ -346,6 +363,23 @@ fun LawnQsbUi(
         .fillMaxWidth()
         .semantics { contentDescription = state.contentDescription }
         .clip(shape)
+        .addIf(glass) {
+            onGloballyPositioned { glassOrigin = it.positionInWindow() }
+                .drawBehind {
+                    if (glassVersion >= 0) {
+                        drawIntoCanvas { canvas ->
+                            GlassPainter.drawAt(
+                                canvas.nativeCanvas,
+                                glassOrigin.x,
+                                glassOrigin.y,
+                                size.width,
+                                size.height,
+                                style.cornerRadiusPx,
+                            )
+                        }
+                    }
+                }
+        }
         .background(ComposeColor(style.backgroundColor).copy(alpha = style.backgroundAlpha), shape)
         .combinedClickable(
             onClick = actions.onQsbClick,

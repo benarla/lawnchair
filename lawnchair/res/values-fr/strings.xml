@@ -19,6 +19,10 @@
     <string name="accessibility_smartspace_page">Page %1$d sur %2$d</string>
     <string name="fallback_blur_label">Flou de secours</string>
     <string name="wallpaper_background_blur">Intensité du flou</string>
+    <string name="fallback_blur_dock_label">Flouter le fond du dock</string>
+    <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>
+    <string name="fallback_blur_folders_label">Flouter le fond des dossiers</string>
+    <string name="fallback_blur_search_label">Flouter le fond de la barre de recherche</string>
     <string name="fallback_blur_status_label">État du flou du fond d’écran</string>
     <string name="fallback_blur_status_loaded">Fond d’écran flouté ✓</string>
     <string name="fallback_blur_status_no_permission">Accès au fond d’écran refusé — touchez pour autoriser « Accès à tous les fichiers »</string>

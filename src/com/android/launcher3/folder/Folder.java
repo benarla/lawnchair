@@ -296,6 +296,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private KeyboardInsetAnimationCallback mKeyboardInsetAnimationCallback;
 
     private @NonNull GradientDrawable mBackground;
+    private final boolean mGlassBackground;
+    private final Runnable mGlassInvalidator = this::invalidate;
 
     PreferenceManager2 preferenceManager2;
 
@@ -325,6 +327,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                         R.drawable.round_rect_folder, getContext().getTheme()));
         mBackground.setCallback(this);
         preferenceManager2 = PreferenceManager2.INSTANCE.get(context);
+        mGlassBackground = app.lawnchair.blur.FallbackBlur.isFolderGlassEnabled(context);
     }
 
     @Override
@@ -656,12 +659,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         requestFocus();
         super.onAttachedToWindow();
         mFolderName.addOnFocusChangeListener(this);
+        if (mGlassBackground) app.lawnchair.blur.FallbackBlur.addBitmapListener(mGlassInvalidator);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mFolderName.removeOnFocusChangeListener(this);
+        if (mGlassBackground) {
+            app.lawnchair.blur.FallbackBlur.removeBitmapListener(mGlassInvalidator);
+        }
     }
 
     @Override
@@ -2038,13 +2045,22 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         invalidate();
     }
 
+    // Fork: frosted-glass folder background on devices without window blurs (Samsung One UI).
+    private void drawFolderBackground(Canvas canvas) {
+        if (mGlassBackground) {
+            app.lawnchair.blur.GlassPainter.drawForView(canvas, this, mBackground.getBounds(),
+                    mBackground.getCornerRadius());
+        }
+        mBackground.draw(canvas);
+    }
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (mClipPath != null) {
             // clipPath is non-null while clip reveal animation is playing
             int count = canvas.save();
             canvas.clipPath(mClipPath.getPath());
-            mBackground.draw(canvas);
+            drawFolderBackground(canvas);
             if (!mIsAnimatingClosed) {
                 // If animating open, clip the content to the clip path to keep in bounds.
                 super.dispatchDraw(canvas);
@@ -2055,7 +2071,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 super.dispatchDraw(canvas);
             }
         } else {
-            mBackground.draw(canvas);
+            drawFolderBackground(canvas);
             super.dispatchDraw(canvas);
         }
     }

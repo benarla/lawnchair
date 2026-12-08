@@ -114,6 +114,25 @@ fun ExperimentalFeaturesPreferences(
                     onPauseOrDispose { }
                 }
                 ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    SwitchPreference(
+                        adapter = prefs.fallbackBlurDock.getAdapter(),
+                        label = stringResource(id = R.string.fallback_blur_dock_label),
+                        description = stringResource(id = R.string.fallback_blur_dock_description),
+                    )
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    SwitchPreference(
+                        adapter = prefs.fallbackBlurFolders.getAdapter(),
+                        label = stringResource(id = R.string.fallback_blur_folders_label),
+                    )
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    SwitchPreference(
+                        adapter = prefs.fallbackBlurSearch.getAdapter(),
+                        label = stringResource(id = R.string.fallback_blur_search_label),
+                    )
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
                     SliderPreference(
                         label = stringResource(id = R.string.wallpaper_background_blur),
                         adapter = prefs.fallbackBlurRadius.getAdapter(),

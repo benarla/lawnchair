@@ -121,6 +121,7 @@ public class LauncherRootView extends InsettableFrameLayout {
                     return;
                 }
                 mFallbackBlurBitmap = blurred;
+                FallbackBlur.publishBitmap(blurred, width, height);
                 invalidate();
             });
         });

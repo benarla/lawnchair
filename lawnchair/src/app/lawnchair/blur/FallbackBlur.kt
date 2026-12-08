@@ -21,8 +21,10 @@ import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
 import com.android.launcher3.Utilities
 import com.android.systemui.shared.system.BlurUtils
+import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
 
 object FallbackBlur {
 
@@ -40,6 +42,60 @@ object FallbackBlur {
     @Volatile
     var wallpaperError: String? = null
         private set
+
+    /** Blurred wallpaper shared with the dock, folders and search bar ("glass" backgrounds). */
+    @JvmStatic
+    @Volatile
+    var sharedBitmap: Bitmap? = null
+        private set
+
+    /** Size (px) of the area the shared bitmap covers, i.e. the launcher root view. */
+    @JvmStatic
+    @Volatile
+    var sharedSourceWidth: Int = 0
+        private set
+
+    @JvmStatic
+    @Volatile
+    var sharedSourceHeight: Int = 0
+        private set
+
+    /** Incremented each time [sharedBitmap] changes; observed by Compose UI. */
+    val bitmapVersion = MutableStateFlow(0)
+
+    private val bitmapListeners = CopyOnWriteArraySet<Runnable>()
+
+    /** Publishes a new blurred wallpaper. Main thread only. */
+    @JvmStatic
+    fun publishBitmap(bitmap: Bitmap?, sourceWidth: Int, sourceHeight: Int) {
+        sharedBitmap = bitmap
+        sharedSourceWidth = sourceWidth
+        sharedSourceHeight = sourceHeight
+        bitmapVersion.value++
+        bitmapListeners.forEach { it.run() }
+    }
+
+    @JvmStatic
+    fun addBitmapListener(listener: Runnable) {
+        bitmapListeners.add(listener)
+    }
+
+    @JvmStatic
+    fun removeBitmapListener(listener: Runnable) {
+        bitmapListeners.remove(listener)
+    }
+
+    @JvmStatic
+    fun isDockGlassEnabled(context: Context): Boolean = isEnabled(context) &&
+        PreferenceManager.getInstance(context).fallbackBlurDock.get()
+
+    @JvmStatic
+    fun isFolderGlassEnabled(context: Context): Boolean = isEnabled(context) &&
+        PreferenceManager.getInstance(context).fallbackBlurFolders.get()
+
+    @JvmStatic
+    fun isSearchGlassEnabled(context: Context): Boolean = isEnabled(context) &&
+        PreferenceManager.getInstance(context).fallbackBlurSearch.get()
 
     /** Downscale factor applied before blurring. The bitmap is upscaled (filtered) when drawn. */
     private const val DOWNSCALE = 8
