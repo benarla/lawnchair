@@ -36,6 +36,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
+import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
@@ -70,7 +71,6 @@ import com.android.launcher3.allapps.SearchUiManager
 import com.android.launcher3.allapps.search.AllAppsSearchBarController
 import com.android.launcher3.search.SearchCallback
 import com.android.launcher3.util.Themes
-import com.android.systemui.shared.system.BlurUtils
 import java.util.Locale
 import kotlin.math.max
 import kotlinx.coroutines.launch
@@ -108,7 +108,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     private var queryEmpty by mutableStateOf(true)
 
     private var bgAlphaState by mutableFloatStateOf(1f)
-    private val supportBlur = BlurUtils.supportsBlursOnWindows()
+    private val supportBlur = FallbackBlur.isBlurStyleActive(context)
     private val bgAlphaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 300
         interpolator = DecelerateInterpolator()

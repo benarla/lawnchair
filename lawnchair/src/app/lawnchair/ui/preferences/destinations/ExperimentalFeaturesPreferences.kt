@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.animation.FolderAnimationSpeed
+import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
@@ -90,6 +91,22 @@ fun ExperimentalFeaturesPreferences(
                 label = stringResource(id = R.string.always_use_default_home_page_label),
                 description = stringResource(id = R.string.always_use_default_home_page_description),
             )
+
+            // Fork: software blur fallback for devices without window blurs (Samsung One UI).
+            if (FallbackBlur.isDeviceEligible()) {
+                val enableFallbackBlur = prefs.enableFallbackBlur.getAdapter()
+                SwitchPreference(
+                    checked = enableFallbackBlur.state.value,
+                    onCheckedChange = {
+                        enableFallbackBlur.onChange(it)
+                        if (it && !hasPermission) {
+                            showPermissionDialog = true
+                        }
+                    },
+                    label = stringResource(id = R.string.fallback_blur_label),
+                    description = stringResource(id = R.string.fallback_blur_description),
+                )
+            }
 
             SwitchPreference(
                 checked = hasPermission && enableWallpaperBlur.state.value,

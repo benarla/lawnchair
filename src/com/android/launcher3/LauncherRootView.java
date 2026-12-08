@@ -26,6 +26,9 @@ import java.util.Collections;
 import java.util.List;
 
 import com.hoko.blur.HokoBlur;
+import app.lawnchair.blur.FallbackBlur;
+import app.lawnchair.wallpaper.WallpaperManagerCompat;
+import com.android.launcher3.util.Executors;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -53,6 +56,16 @@ public class LauncherRootView extends InsettableFrameLayout {
 
     private final PreferenceManager pref;
 
+    // Fork: blurred-wallpaper layer used when window blurs are unsupported (e.g. Samsung).
+    private final boolean mFallbackBlurEnabled;
+    private final Paint mFallbackBlurPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Rect mFallbackBlurBounds = new Rect();
+    private Bitmap mFallbackBlurBitmap;
+    private float mFallbackBlurProgress;
+    private int mFallbackBlurGeneration;
+    private final WallpaperManagerCompat.OnColorsChangedListener mFallbackWallpaperListener =
+            this::reloadFallbackBlur;
+
     public LauncherRootView(Context context, AttributeSet attrs) {
         super(context, attrs);
         mStatefulContainer = ActivityContext.lookupContext(context);
@@ -67,6 +80,77 @@ public class LauncherRootView extends InsettableFrameLayout {
         FileAccessState wallpaperAccessState = fileAccessManager.getWallpaperAccessState().getValue();
         if (pref.getEnableWallpaperBlur().get() && wallpaperAccessState != FileAccessState.Denied.INSTANCE) {
             setUpBlur(context);
+        }
+        mFallbackBlurEnabled = FallbackBlur.isEnabled(context)
+                && !pref.getEnableWallpaperBlur().get();
+    }
+
+    /**
+     * Fork: fades the blurred-wallpaper layer in/out. Called by the depth controller with the
+     * current blur amount (0 = no blur, 1 = fully blurred) when window blurs are unsupported.
+     */
+    public void setFallbackBlurProgress(float progress) {
+        progress = Utilities.boundToRange(progress, 0f, 1f);
+        if (!mFallbackBlurEnabled || Float.compare(progress, mFallbackBlurProgress) == 0) {
+            return;
+        }
+        mFallbackBlurProgress = progress;
+        invalidate();
+    }
+
+    private void reloadFallbackBlur() {
+        if (!mFallbackBlurEnabled || !FallbackBlur.canReadWallpaper(getContext())) {
+            return;
+        }
+        final int width = getWidth();
+        final int height = getHeight();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        final int generation = ++mFallbackBlurGeneration;
+        final int radius = FallbackBlur.defaultRadiusPx(getContext());
+        final Context appContext = getContext().getApplicationContext();
+        Executors.THREAD_POOL_EXECUTOR.execute(() -> {
+            Bitmap blurred = FallbackBlur.createBlurredWallpaper(appContext, width, height, radius);
+            post(() -> {
+                // Stale results are dropped; old bitmaps are left to the GC because the
+                // RenderThread may still reference them in a pending display list.
+                if (generation != mFallbackBlurGeneration) {
+                    return;
+                }
+                mFallbackBlurBitmap = blurred;
+                invalidate();
+            });
+        });
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        mFallbackBlurBounds.set(0, 0, w, h);
+        if (w != oldw || h != oldh) {
+            reloadFallbackBlur();
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (mFallbackBlurEnabled) {
+            WallpaperManagerCompat.INSTANCE.get(getContext())
+                    .addOnChangeListener(mFallbackWallpaperListener);
+            if (mFallbackBlurBitmap == null) {
+                reloadFallbackBlur();
+            }
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (mFallbackBlurEnabled) {
+            WallpaperManagerCompat.INSTANCE.get(getContext())
+                    .removeOnChangeListener(mFallbackWallpaperListener);
         }
     }
 
@@ -184,6 +268,10 @@ public class LauncherRootView extends InsettableFrameLayout {
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
+        // Fork: retry loading the blurred wallpaper (e.g. after wallpaper access was granted).
+        if (visibility == VISIBLE && mFallbackBlurEnabled && mFallbackBlurBitmap == null) {
+            reloadFallbackBlur();
+        }
         if (mWindowStateListener != null) {
             mWindowStateListener.onWindowVisibilityChanged(visibility);
         }
@@ -191,6 +279,10 @@ public class LauncherRootView extends InsettableFrameLayout {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (mFallbackBlurBitmap != null && mFallbackBlurProgress > 0f) {
+            FallbackBlur.drawScaled(canvas, mFallbackBlurBitmap, mFallbackBlurBounds,
+                    mFallbackBlurPaint, Math.round(mFallbackBlurProgress * 255));
+        }
         mSysUiScrim.draw(canvas);
         super.dispatchDraw(canvas);
     }

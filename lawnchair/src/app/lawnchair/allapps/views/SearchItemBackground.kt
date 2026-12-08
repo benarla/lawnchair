@@ -6,9 +6,9 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
+import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
-import com.android.systemui.shared.system.BlurUtils
 import com.android.systemui.util.dpToPx
 
 class SearchItemBackground(
@@ -24,7 +24,7 @@ class SearchItemBackground(
     private val tmpPath = Path()
     private val tmpRect = RectF()
 
-    val supportBlur = BlurUtils.supportsBlursOnWindows()
+    val supportBlur = FallbackBlur.isBlurStyleActive(context)
     val focusHighlight = if (supportBlur) {
         ColorTokens.FocusHighlightBlur.resolveColor(context)
     } else {

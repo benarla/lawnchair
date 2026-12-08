@@ -51,6 +51,8 @@ import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.systemui.shared.system.BlurUtils;
 
+import app.lawnchair.blur.FallbackBlur;
+
 /**
  * Utility class for applying depth effect
  */
@@ -130,6 +132,12 @@ public class BaseDepthControllerImpl implements BaseDepthController {
     protected boolean mWaitingOnSurfaceValidity;
 
     private SurfaceControl mBlurSurface = null;
+
+    /**
+     * Fork: true when window blurs are unsupported (e.g. Samsung One UI) and the software
+     * fallback is enabled. Workspace RenderEffect blur and a blurred wallpaper layer are used.
+     */
+    private final boolean mUseFallbackBlur;
     /**
      * Info for early wakeup requests to SurfaceFlinger.
      */
@@ -150,6 +158,7 @@ public class BaseDepthControllerImpl implements BaseDepthController {
             mMaxBlurRadius = activity.getResources().getInteger(R.integer.max_depth_blur_radius);
         }
         mWallpaperManager = activity.getSystemService(WallpaperManager.class);
+        mUseFallbackBlur = FallbackBlur.isEnabled(activity);
 
         MultiPropertyFactory<BaseDepthControllerImpl> depthProperty =
                 new MultiPropertyFactory<>(this, DEPTH, DEPTH_INDEX_COUNT, Float::max);
@@ -263,8 +272,9 @@ public class BaseDepthControllerImpl implements BaseDepthController {
         }
 
         int previousBlur = mCurrentBlur;
-        int newBlur = BlurUtils.supportsBlursOnWindows() && mCrossWindowBlursEnabled
-                && !hasOpaqueBg && !mPauseBlurs
+        boolean canBlur = mUseFallbackBlur
+                || (BlurUtils.supportsBlursOnWindows() && mCrossWindowBlursEnabled);
+        int newBlur = canBlur && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
         int delta = Math.abs(newBlur - previousBlur);
         boolean skipUpdate = skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0
@@ -276,6 +286,13 @@ public class BaseDepthControllerImpl implements BaseDepthController {
         if (!skipUpdate) {
             mCurrentBlur = newBlur;
             blurWorkspaceDepthTargets();
+        }
+
+        if (mUseFallbackBlur) {
+            // No SurfaceFlinger blur on this device: fade in the pre-blurred wallpaper instead.
+            mLauncher.getRootView().setFallbackBlurProgress(
+                    mCurrentBlur > 0 ? Utilities.boundToRange(blurAmount, 0f, 1f) : 0f);
+            return;
         }
 
         if (!BlurUtils.supportsBlursOnWindows()) {

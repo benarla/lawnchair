@@ -504,8 +504,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public boolean isAllAppsBackgroundBlurEnabled() {
-        return mDepthController != null && mDepthController.isCrossWindowBlursEnabled()
-                && Flags.allAppsBlur();
+        if (!Flags.allAppsBlur()) {
+            return false;
+        }
+        // Fork: devices without window blurs (Samsung One UI) use the software fallback.
+        return (mDepthController != null && mDepthController.isCrossWindowBlursEnabled())
+                || app.lawnchair.blur.FallbackBlur.isEnabled(this);
     }
 
     @Override

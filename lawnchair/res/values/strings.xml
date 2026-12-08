@@ -738,6 +738,8 @@
     <string name="wallpaper_blur">Blur wallpaper (experimental)</string>
     <string name="wallpaper_background_blur">Blur intensity</string>
     <string name="wallpaper_background_blur_factor">Factor threshold</string>
+    <string name="fallback_blur_label">Fallback blur</string>
+    <string name="fallback_blur_description">Blurs the app drawer background on devices without system blur support (e.g. Samsung One UI). Wallpaper blur needs wallpaper access; live wallpapers only blur icons.</string>
 
     <string name="home_lawn_deck_label">Deck</string>
     <string name="home_lawn_deck_label_beta">Deck (Beta)</string>

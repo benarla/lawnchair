@@ -384,7 +384,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mActivityContext.addOnDeviceProfileChangeListener(this);
         if (Utilities.ATLEAST_S) {
             java.util.function.Consumer<Boolean> listener = enabled -> {
-                if (updateBottomSheetBackgroundColor(enabled)) {
+                // Fork: keep the "over blur" colour when the software fallback blur is active.
+                boolean blurEnabled = enabled
+                        || app.lawnchair.blur.FallbackBlur.isEnabled(getContext());
+                if (updateBottomSheetBackgroundColor(blurEnabled)) {
                     invalidate();
                 }
             };

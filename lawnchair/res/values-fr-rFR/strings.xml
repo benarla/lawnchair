@@ -862,4 +862,6 @@
     <string name="lawnchair_actions">Actions</string>
     <string name="lawnchair_action_failed">Échec du déclenchement de l\'action</string>
     <string name="please_wait">Veuillez patienter…</string>
+    <string name="fallback_blur_label">Flou de secours</string>
+    <string name="fallback_blur_description">Floute l’arrière-plan du tiroir d’applications sur les appareils sans flou système (ex. Samsung One UI). Le flou du fond d’écran nécessite l’accès au fond d’écran ; les fonds animés ne floutent que les icônes.</string>
 </resources>
