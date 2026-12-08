@@ -137,7 +137,10 @@ final def isReleaseBuild = ciBuild
         || ciRef.endsWith("-beta")
         || ciRef.endsWith("-rc")
         || ciRef.endsWith("-stable"))
-final def devReleaseName = ciBuild ? "Dev.(#${ciRunNumber})" : "Dev.(${buildCommit})"
+// Fork: tag builds so they are easy to tell apart from upstream nightlies.
+final def devReleaseName = ciBuild ? "Fork.Samsung.(#${ciRunNumber})" : "Fork.Samsung.(${buildCommit})"
+// Fork: versionCode grows with every CI build so each APK installs as an update.
+final def forkBuildNumber = ciRunNumber ? ciRunNumber.toInteger() : 0
 
 final def version = "16"
 final def releaseName = "Beta 1"
@@ -154,7 +157,7 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_01_00
+        versionCode 16_00_02_01_00 + forkBuildNumber
         versionName "${versionDisplayName}"
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""

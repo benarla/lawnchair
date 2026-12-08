@@ -687,7 +687,10 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onHandleConfigurationChanged() {
         Trace.beginSection("Launcher#onHandleconfigurationChanged");
         try {
+            // Fork: remember drawer/page/folder before folding or unfolding closes them.
+            app.lawnchair.fold.FoldContinuity.capture(this);
             if (!initDeviceProfile(mDeviceProfile.inv)) {
+                app.lawnchair.fold.FoldContinuity.discard();
                 return;
             }
             dispatchDeviceProfileChanged();
@@ -1752,6 +1755,10 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
+        if (isChangingConfigurations()) {
+            // Fork: activity is being recreated (e.g. density change on fold/unfold).
+            app.lawnchair.fold.FoldContinuity.capture(this);
+        }
         outState.putIntArray(RUNTIME_STATE_CURRENT_SCREEN_IDS,
                 mWorkspace.getCurrentPageScreenIds().getArray().toArray());
         outState.putInt(RUNTIME_STATE, mStateManager.getState().ordinal);
@@ -2360,6 +2367,8 @@ public class Launcher extends StatefulActivity<LauncherState>
      */
     public void finishBindingItems(IntSet pagesBoundFirst) {
         TestEventEmitter.sendEvent(TestEvent.WORKSPACE_FINISH_LOADING);
+        // Fork: restore drawer/page/folder after a fold or unfold.
+        app.lawnchair.fold.FoldContinuity.restore(this);
     }
 
     private boolean canAnimatePageChange() {

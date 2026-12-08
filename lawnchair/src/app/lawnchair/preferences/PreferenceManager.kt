@@ -196,6 +196,12 @@ class PreferenceManager @Inject constructor(
     val fallbackBlurDock = BoolPref("pref_fallbackBlurDock", false, recreate)
     val fallbackBlurFolders = BoolPref("pref_fallbackBlurFolders", false, recreate)
     val fallbackBlurSearch = BoolPref("pref_fallbackBlurSearch", false, recreate)
+    val fallbackBlurTint = BoolPref("pref_fallbackBlurTint", false, recreate)
+    val fallbackBlurTintStrength = IntPref("pref_fallbackBlurTintStrength", 20, recreate)
+    val fallbackBlurProgressive = BoolPref("pref_fallbackBlurProgressive", true, recreate)
+
+    // Fork: keep drawer / page / open folder when folding or unfolding.
+    val foldContinuity = BoolPref("pref_foldContinuity", true)
 
     val drawerList = BoolPref("pref_drawerList", true, recreate)
     val folderApps = BoolPref("pref_hideFolderApps", true, reloadGrid)

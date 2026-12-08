@@ -23,6 +23,13 @@
     <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>
     <string name="fallback_blur_folders_label">Flouter le fond des dossiers</string>
     <string name="fallback_blur_search_label">Flouter le fond de la barre de recherche</string>
+    <string name="fallback_blur_progressive_label">Flou progressif</string>
+    <string name="fallback_blur_progressive_description">L’intensité du flou augmente pendant l’ouverture du tiroir</string>
+    <string name="fallback_blur_tint_label">Verre teinté (Material You)</string>
+    <string name="fallback_blur_tint_description">Teinte le flou avec la couleur d’accent du thème</string>
+    <string name="fallback_blur_tint_strength">Intensité de la teinte</string>
+    <string name="fold_continuity_label">Garder l’état au pliage/dépliage</string>
+    <string name="fold_continuity_description">Le tiroir, la page en cours et le dossier ouvert restent affichés</string>
     <string name="fallback_blur_status_label">État du flou du fond d’écran</string>
     <string name="fallback_blur_status_loaded">Fond d’écran flouté ✓</string>
     <string name="fallback_blur_status_no_permission">Accès au fond d’écran refusé — touchez pour autoriser « Accès à tous les fichiers »</string>

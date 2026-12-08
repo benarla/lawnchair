@@ -61,6 +61,8 @@ public class LauncherRootView extends InsettableFrameLayout {
     private final Paint mFallbackBlurPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect mFallbackBlurBounds = new Rect();
     private Bitmap mFallbackBlurBitmap;
+    // Increasing blur levels for the progressive blur; last one == mFallbackBlurBitmap.
+    private Bitmap[] mFallbackBlurLevels;
     private float mFallbackBlurProgress;
     private int mFallbackBlurGeneration;
     private final WallpaperManagerCompat.OnColorsChangedListener mFallbackWallpaperListener =
@@ -111,9 +113,15 @@ public class LauncherRootView extends InsettableFrameLayout {
         }
         final int generation = ++mFallbackBlurGeneration;
         final int radius = FallbackBlur.radiusPx(getContext());
+        final int levels = FallbackBlur.isProgressive(getContext())
+                ? FallbackBlur.PROGRESSIVE_LEVELS : 1;
+        // Resolve the Material You tint on the main thread with the themed context.
+        final int tint = FallbackBlur.tintColor(getContext());
         final Context appContext = getContext().getApplicationContext();
         Executors.THREAD_POOL_EXECUTOR.execute(() -> {
-            Bitmap blurred = FallbackBlur.createBlurredWallpaper(appContext, width, height, radius);
+            Bitmap[] blurredLevels = FallbackBlur.createBlurredWallpaperLevels(
+                    appContext, width, height, radius, levels, tint);
+            Bitmap blurred = blurredLevels == null ? null : blurredLevels[blurredLevels.length - 1];
             post(() -> {
                 // Stale results are dropped; old bitmaps are left to the GC because the
                 // RenderThread may still reference them in a pending display list.
@@ -121,10 +129,45 @@ public class LauncherRootView extends InsettableFrameLayout {
                     return;
                 }
                 mFallbackBlurBitmap = blurred;
+                mFallbackBlurLevels = blurredLevels;
                 FallbackBlur.publishBitmap(blurred, width, height);
                 invalidate();
             });
         });
+    }
+
+    /**
+     * Fork: draws the blurred wallpaper for the current depth. With several levels, the two
+     * levels around the current progress are cross-faded so the blur radius really grows.
+     */
+    private void drawFallbackBlur(Canvas canvas) {
+        Bitmap[] levels = mFallbackBlurLevels;
+        float p = mFallbackBlurProgress;
+        if (levels == null || levels.length == 0 || p <= 0f) {
+            return;
+        }
+        int n = levels.length;
+        if (n == 1) {
+            FallbackBlur.drawScaled(canvas, levels[0], mFallbackBlurBounds, mFallbackBlurPaint,
+                    Math.round(p * 255));
+            return;
+        }
+        float f = p * n;
+        int i = Math.min((int) Math.floor(f), n);
+        if (i >= n) {
+            FallbackBlur.drawScaled(canvas, levels[n - 1], mFallbackBlurBounds,
+                    mFallbackBlurPaint, 255);
+            return;
+        }
+        if (i >= 1) {
+            FallbackBlur.drawScaled(canvas, levels[i - 1], mFallbackBlurBounds,
+                    mFallbackBlurPaint, 255);
+        }
+        float t = f - i;
+        if (t > 0f) {
+            FallbackBlur.drawScaled(canvas, levels[i], mFallbackBlurBounds, mFallbackBlurPaint,
+                    Math.round(t * 255));
+        }
     }
 
     @Override
@@ -282,10 +325,7 @@ public class LauncherRootView extends InsettableFrameLayout {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (mFallbackBlurBitmap != null && mFallbackBlurProgress > 0f) {
-            FallbackBlur.drawScaled(canvas, mFallbackBlurBitmap, mFallbackBlurBounds,
-                    mFallbackBlurPaint, Math.round(mFallbackBlurProgress * 255));
-        }
+        drawFallbackBlur(canvas);
         mSysUiScrim.draw(canvas);
         super.dispatchDraw(canvas);
     }

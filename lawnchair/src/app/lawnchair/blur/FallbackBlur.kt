@@ -12,14 +12,17 @@ package app.lawnchair.blur
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.util.Log
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
 import com.android.launcher3.Utilities
+import com.android.launcher3.util.Themes
 import com.android.systemui.shared.system.BlurUtils
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.math.max
@@ -132,14 +135,41 @@ object FallbackBlur {
         false
     }
 
+    /** Number of pre-blurred levels used by the progressive blur. */
+    const val PROGRESSIVE_LEVELS = 4
+
+    /** Whether the progressive (multi-level) blur is enabled. */
+    @JvmStatic
+    fun isProgressive(context: Context): Boolean = PreferenceManager.getInstance(context).fallbackBlurProgressive.get()
+
     /**
-     * Renders the current static wallpaper, centre-cropped to [width] x [height], downscaled and
-     * blurred with [radiusPx] (expressed in full-resolution pixels). Returns null for live
-     * wallpapers, missing permission or any failure. Must be called off the main thread.
+     * Material You tint applied over the blurred wallpaper ("tinted glass"), or 0 when disabled.
+     * Must be called with a themed (activity) context.
      */
     @JvmStatic
-    fun createBlurredWallpaper(context: Context, width: Int, height: Int, radiusPx: Int): Bitmap? {
-        if (width <= 0 || height <= 0) return null
+    fun tintColor(context: Context): Int {
+        val prefs = PreferenceManager.getInstance(context)
+        if (!prefs.fallbackBlurTint.get()) return 0
+        val alpha = (prefs.fallbackBlurTintStrength.get().coerceIn(0, 100) * 255 / 100)
+        return ColorUtils.setAlphaComponent(Themes.getColorAccent(context), alpha)
+    }
+
+    /**
+     * Renders the current static wallpaper, centre-cropped to [width] x [height], downscaled and
+     * blurred at [levels] increasing radii up to [radiusPx] (full-resolution pixels). The last
+     * bitmap is the full blur. [tint] (ARGB, 0 = none) is blended in proportionally to each
+     * level. Returns null for missing permission, no image or any failure. Off the main thread.
+     */
+    @JvmStatic
+    fun createBlurredWallpaperLevels(
+        context: Context,
+        width: Int,
+        height: Int,
+        radiusPx: Int,
+        levels: Int,
+        tint: Int,
+    ): Array<Bitmap>? {
+        if (width <= 0 || height <= 0 || levels < 1) return null
         return try {
             val wm = android.app.WallpaperManager.getInstance(context)
             val isLive = wm.wallpaperInfo != null
@@ -150,14 +180,24 @@ object FallbackBlur {
             }
             val w = max(1, width / DOWNSCALE)
             val h = max(1, height / DOWNSCALE)
-            val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            drawCenterCrop(wallpaper, Canvas(small), w, h)
-            val r = max(1, (radiusPx.toFloat() / DOWNSCALE).roundToInt())
-            // Three box-blur passes approximate a gaussian blur.
-            StackBoxBlur.blur(small, r, passes = 3)
+            val source = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            drawCenterCrop(wallpaper, Canvas(source), w, h)
+            val maxR = radiusPx.toFloat() / DOWNSCALE
+            val tintAlpha = Color.alpha(tint)
+            val result = Array(levels) { i ->
+                val fraction = (i + 1).toFloat() / levels
+                val bmp = source.copy(Bitmap.Config.ARGB_8888, true)
+                // Three box-blur passes approximate a gaussian blur.
+                StackBoxBlur.blur(bmp, max(1, (maxR * fraction).roundToInt()), passes = 3)
+                if (tintAlpha > 0) {
+                    val levelTint = ColorUtils.setAlphaComponent(tint, (tintAlpha * fraction).roundToInt())
+                    Canvas(bmp).drawColor(levelTint)
+                }
+                bmp
+            }
             // A live wallpaper only exposes its static preview/fallback image.
             setStatus(if (isLive) WallpaperStatus.LIVE_WALLPAPER else WallpaperStatus.LOADED)
-            small
+            result
         } catch (e: SecurityException) {
             Log.w(TAG, "No permission to read the wallpaper", e)
             setStatus(WallpaperStatus.NO_PERMISSION, e.message)

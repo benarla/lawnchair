@@ -743,6 +743,13 @@
     <string name="fallback_blur_dock_description">Requires the dock background to be enabled. Lower its opacity to see the blur.</string>
     <string name="fallback_blur_folders_label">Blur folder background</string>
     <string name="fallback_blur_search_label">Blur search bar background</string>
+    <string name="fallback_blur_progressive_label">Progressive blur</string>
+    <string name="fallback_blur_progressive_description">The blur strength grows while the app drawer opens</string>
+    <string name="fallback_blur_tint_label">Tinted glass (Material You)</string>
+    <string name="fallback_blur_tint_description">Tints the blur with the theme accent colour</string>
+    <string name="fallback_blur_tint_strength">Tint strength</string>
+    <string name="fold_continuity_label">Keep state when folding/unfolding</string>
+    <string name="fold_continuity_description">The app drawer, current page and open folder stay on screen</string>
     <string name="fallback_blur_status_label">Wallpaper blur status</string>
     <string name="fallback_blur_status_loaded">Wallpaper blurred ✓</string>
     <string name="fallback_blur_status_no_permission">Wallpaper access denied — tap to grant \"All files access\"</string>

@@ -115,6 +115,30 @@ fun ExperimentalFeaturesPreferences(
                 }
                 ExpandAndShrink(visible = enableFallbackBlur.state.value) {
                     SwitchPreference(
+                        adapter = prefs.fallbackBlurProgressive.getAdapter(),
+                        label = stringResource(id = R.string.fallback_blur_progressive_label),
+                        description = stringResource(id = R.string.fallback_blur_progressive_description),
+                    )
+                }
+                val tintAdapter = prefs.fallbackBlurTint.getAdapter()
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    SwitchPreference(
+                        adapter = tintAdapter,
+                        label = stringResource(id = R.string.fallback_blur_tint_label),
+                        description = stringResource(id = R.string.fallback_blur_tint_description),
+                    )
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value && tintAdapter.state.value) {
+                    SliderPreference(
+                        label = stringResource(id = R.string.fallback_blur_tint_strength),
+                        adapter = prefs.fallbackBlurTintStrength.getAdapter(),
+                        valueRange = 5..60,
+                        step = 5,
+                        showUnit = "%",
+                    )
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    SwitchPreference(
                         adapter = prefs.fallbackBlurDock.getAdapter(),
                         label = stringResource(id = R.string.fallback_blur_dock_label),
                         description = stringResource(id = R.string.fallback_blur_dock_description),
@@ -163,6 +187,13 @@ fun ExperimentalFeaturesPreferences(
                     )
                 }
             }
+
+            // Fork: keep drawer / page / open folder when folding or unfolding.
+            SwitchPreference(
+                adapter = prefs.foldContinuity.getAdapter(),
+                label = stringResource(id = R.string.fold_continuity_label),
+                description = stringResource(id = R.string.fold_continuity_description),
+            )
 
             SwitchPreference(
                 checked = hasPermission && enableWallpaperBlur.state.value,
