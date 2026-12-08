@@ -114,6 +114,15 @@ fun ExperimentalFeaturesPreferences(
                     onPauseOrDispose { }
                 }
                 ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    SliderPreference(
+                        label = stringResource(id = R.string.wallpaper_background_blur),
+                        adapter = prefs.fallbackBlurRadius.getAdapter(),
+                        valueRange = 5..100,
+                        step = 5,
+                        showUnit = "dp",
+                    )
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
                     val statusText = when (fallbackStatus) {
                         FallbackBlur.WallpaperStatus.LOADED -> stringResource(R.string.fallback_blur_status_loaded)
                         FallbackBlur.WallpaperStatus.NO_PERMISSION -> stringResource(R.string.fallback_blur_status_no_permission)

@@ -192,6 +192,7 @@ class PreferenceManager @Inject constructor(
 
     // Fork: software blur used when the device lacks cross-window blur support (e.g. Samsung One UI).
     val enableFallbackBlur = BoolPref("pref_enableFallbackBlur", true, recreate)
+    val fallbackBlurRadius = IntPref("pref_fallbackBlurRadius", 30, recreate)
 
     val drawerList = BoolPref("pref_drawerList", true, recreate)
     val folderApps = BoolPref("pref_hideFolderApps", true, reloadGrid)

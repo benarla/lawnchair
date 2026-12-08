@@ -110,7 +110,7 @@ public class LauncherRootView extends InsettableFrameLayout {
             return;
         }
         final int generation = ++mFallbackBlurGeneration;
-        final int radius = FallbackBlur.defaultRadiusPx(getContext());
+        final int radius = FallbackBlur.radiusPx(getContext());
         final Context appContext = getContext().getApplicationContext();
         Executors.THREAD_POOL_EXECUTOR.execute(() -> {
             Bitmap blurred = FallbackBlur.createBlurredWallpaper(appContext, width, height, radius);

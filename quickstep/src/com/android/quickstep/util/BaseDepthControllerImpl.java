@@ -138,6 +138,8 @@ public class BaseDepthControllerImpl implements BaseDepthController {
      * fallback is enabled. Workspace RenderEffect blur and a blurred wallpaper layer are used.
      */
     private final boolean mUseFallbackBlur;
+    /** Fork: user-selected max radius (px) used for the workspace blur in fallback mode. */
+    private final int mFallbackMaxBlurRadius;
     /**
      * Info for early wakeup requests to SurfaceFlinger.
      */
@@ -159,6 +161,7 @@ public class BaseDepthControllerImpl implements BaseDepthController {
         }
         mWallpaperManager = activity.getSystemService(WallpaperManager.class);
         mUseFallbackBlur = FallbackBlur.isEnabled(activity);
+        mFallbackMaxBlurRadius = mUseFallbackBlur ? FallbackBlur.radiusPx(activity) : 0;
 
         MultiPropertyFactory<BaseDepthControllerImpl> depthProperty =
                 new MultiPropertyFactory<>(this, DEPTH, DEPTH_INDEX_COUNT, Float::max);
@@ -275,7 +278,8 @@ public class BaseDepthControllerImpl implements BaseDepthController {
         boolean canBlur = mUseFallbackBlur
                 || (BlurUtils.supportsBlursOnWindows() && mCrossWindowBlursEnabled);
         int newBlur = canBlur && !hasOpaqueBg && !mPauseBlurs
-                ? (int) (blurAmount * mMaxBlurRadius) : 0;
+                ? (int) (blurAmount * (mUseFallbackBlur ? mFallbackMaxBlurRadius : mMaxBlurRadius))
+                : 0;
         int delta = Math.abs(newBlur - previousBlur);
         boolean skipUpdate = skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0
                 && previousBlur != 0 && blurAmount != 1f;

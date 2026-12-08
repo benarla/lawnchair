@@ -44,9 +44,12 @@ object FallbackBlur {
     /** Downscale factor applied before blurring. The bitmap is upscaled (filtered) when drawn. */
     private const val DOWNSCALE = 8
 
-    /** Same as quickstep's max_depth_blur_radius_enhanced (30dp). */
+    /** User-selected blur radius (dp, default 30 = quickstep's max_depth_blur_radius_enhanced), in px. */
     @JvmStatic
-    fun defaultRadiusPx(context: Context): Int = (30f * context.resources.displayMetrics.density).roundToInt()
+    fun radiusPx(context: Context): Int {
+        val dp = PreferenceManager.getInstance(context).fallbackBlurRadius.get()
+        return (dp * context.resources.displayMetrics.density).roundToInt()
+    }
 
     /** True when the device can't render window blurs but can run RenderEffect (API 31+). */
     @JvmStatic

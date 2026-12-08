@@ -18,6 +18,7 @@
     <string name="generic_smartspace_concatenated_desc">%1$s, %2$s</string>
     <string name="accessibility_smartspace_page">Page %1$d sur %2$d</string>
     <string name="fallback_blur_label">Flou de secours</string>
+    <string name="wallpaper_background_blur">Intensité du flou</string>
     <string name="fallback_blur_status_label">État du flou du fond d’écran</string>
     <string name="fallback_blur_status_loaded">Fond d’écran flouté ✓</string>
     <string name="fallback_blur_status_no_permission">Accès au fond d’écran refusé — touchez pour autoriser « Accès à tous les fichiers »</string>
