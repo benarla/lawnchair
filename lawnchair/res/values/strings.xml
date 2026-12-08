@@ -739,6 +739,13 @@
     <string name="wallpaper_background_blur">Blur intensity</string>
     <string name="wallpaper_background_blur_factor">Factor threshold</string>
     <string name="fallback_blur_label">Fallback blur</string>
+    <string name="fallback_blur_status_label">Wallpaper blur status</string>
+    <string name="fallback_blur_status_loaded">Wallpaper blurred ✓</string>
+    <string name="fallback_blur_status_no_permission">Wallpaper access denied — tap to grant \"All files access\"</string>
+    <string name="fallback_blur_status_live">Live wallpaper: only its static preview can be blurred</string>
+    <string name="fallback_blur_status_unavailable">The system returned no wallpaper image</string>
+    <string name="fallback_blur_status_error">Error: %1$s</string>
+    <string name="fallback_blur_status_not_loaded">Not loaded yet — go back to the home screen, then reopen this screen</string>
     <string name="fallback_blur_description">Blurs the app drawer background on devices without system blur support (e.g. Samsung One UI). Wallpaper blur needs wallpaper access; live wallpapers only blur icons.</string>
 
     <string name="home_lawn_deck_label">Deck</string>

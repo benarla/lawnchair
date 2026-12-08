@@ -17,6 +17,7 @@ import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.WallpaperAccessPermissionDialog
+import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
@@ -28,6 +29,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
 import app.lawnchair.util.isGestureNavContractCompatible
+import app.lawnchair.util.requestManageAllFilesAccessPermission
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.google.android.msdl.data.model.FeedbackLevel
@@ -106,6 +108,32 @@ fun ExperimentalFeaturesPreferences(
                     label = stringResource(id = R.string.fallback_blur_label),
                     description = stringResource(id = R.string.fallback_blur_description),
                 )
+                var fallbackStatus by remember { mutableStateOf(FallbackBlur.wallpaperStatus) }
+                LifecycleResumeEffect(Unit) {
+                    fallbackStatus = FallbackBlur.wallpaperStatus
+                    onPauseOrDispose { }
+                }
+                ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                    val statusText = when (fallbackStatus) {
+                        FallbackBlur.WallpaperStatus.LOADED -> stringResource(R.string.fallback_blur_status_loaded)
+                        FallbackBlur.WallpaperStatus.NO_PERMISSION -> stringResource(R.string.fallback_blur_status_no_permission)
+                        FallbackBlur.WallpaperStatus.LIVE_WALLPAPER -> stringResource(R.string.fallback_blur_status_live)
+                        FallbackBlur.WallpaperStatus.UNAVAILABLE -> stringResource(R.string.fallback_blur_status_unavailable)
+                        FallbackBlur.WallpaperStatus.ERROR -> stringResource(R.string.fallback_blur_status_error, FallbackBlur.wallpaperError.orEmpty())
+                        FallbackBlur.WallpaperStatus.NOT_LOADED -> stringResource(R.string.fallback_blur_status_not_loaded)
+                    }
+                    ClickablePreference(
+                        label = stringResource(R.string.fallback_blur_status_label),
+                        subtitle = statusText,
+                        onClick = {
+                            if (Utilities.ATLEAST_R && allFilesAccessState == FileAccessState.Denied) {
+                                context.requestManageAllFilesAccessPermission()
+                            } else {
+                                showPermissionDialog = true
+                            }
+                        },
+                    )
+                }
             }
 
             SwitchPreference(

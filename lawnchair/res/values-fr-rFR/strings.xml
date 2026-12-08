@@ -863,5 +863,12 @@
     <string name="lawnchair_action_failed">Échec du déclenchement de l\'action</string>
     <string name="please_wait">Veuillez patienter…</string>
     <string name="fallback_blur_label">Flou de secours</string>
+    <string name="fallback_blur_status_label">État du flou du fond d’écran</string>
+    <string name="fallback_blur_status_loaded">Fond d’écran flouté ✓</string>
+    <string name="fallback_blur_status_no_permission">Accès au fond d’écran refusé — touchez pour autoriser « Accès à tous les fichiers »</string>
+    <string name="fallback_blur_status_live">Fond animé : seul son aperçu statique peut être flouté</string>
+    <string name="fallback_blur_status_unavailable">Le système n’a renvoyé aucune image de fond d’écran</string>
+    <string name="fallback_blur_status_error">Erreur : %1$s</string>
+    <string name="fallback_blur_status_not_loaded">Pas encore chargé — revenez à l’écran d’accueil puis rouvrez cet écran</string>
     <string name="fallback_blur_description">Floute l’arrière-plan du tiroir d’applications sur les appareils sans flou système (ex. Samsung One UI). Le flou du fond d’écran nécessite l’accès au fond d’écran ; les fonds animés ne floutent que les icônes.</string>
 </resources>

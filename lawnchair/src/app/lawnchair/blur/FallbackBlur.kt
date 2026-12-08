@@ -28,6 +28,19 @@ object FallbackBlur {
 
     private const val TAG = "FallbackBlur"
 
+    /** Result of the last attempt to build the blurred wallpaper, shown in settings. */
+    enum class WallpaperStatus { NOT_LOADED, LOADED, NO_PERMISSION, LIVE_WALLPAPER, UNAVAILABLE, ERROR }
+
+    @JvmStatic
+    @Volatile
+    var wallpaperStatus: WallpaperStatus = WallpaperStatus.NOT_LOADED
+        private set
+
+    @JvmStatic
+    @Volatile
+    var wallpaperError: String? = null
+        private set
+
     /** Downscale factor applied before blurring. The bitmap is upscaled (filtered) when drawn. */
     private const val DOWNSCALE = 8
 
@@ -70,11 +83,12 @@ object FallbackBlur {
         if (width <= 0 || height <= 0) return null
         return try {
             val wm = android.app.WallpaperManager.getInstance(context)
-            if (wm.wallpaperInfo != null) {
-                // Live wallpaper: we can't capture it, keep the RenderEffect-only fallback.
+            val isLive = wm.wallpaperInfo != null
+            val wallpaper: Drawable? = wm.drawable
+            if (wallpaper == null) {
+                setStatus(if (isLive) WallpaperStatus.LIVE_WALLPAPER else WallpaperStatus.UNAVAILABLE)
                 return null
             }
-            val wallpaper: Drawable = wm.drawable ?: return null
             val w = max(1, width / DOWNSCALE)
             val h = max(1, height / DOWNSCALE)
             val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -82,11 +96,23 @@ object FallbackBlur {
             val r = max(1, (radiusPx.toFloat() / DOWNSCALE).roundToInt())
             // Three box-blur passes approximate a gaussian blur.
             StackBoxBlur.blur(small, r, passes = 3)
+            // A live wallpaper only exposes its static preview/fallback image.
+            setStatus(if (isLive) WallpaperStatus.LIVE_WALLPAPER else WallpaperStatus.LOADED)
             small
+        } catch (e: SecurityException) {
+            Log.w(TAG, "No permission to read the wallpaper", e)
+            setStatus(WallpaperStatus.NO_PERMISSION, e.message)
+            null
         } catch (t: Throwable) {
             Log.w(TAG, "Unable to create blurred wallpaper", t)
+            setStatus(WallpaperStatus.ERROR, "${t.javaClass.simpleName}: ${t.message}")
             null
         }
+    }
+
+    private fun setStatus(status: WallpaperStatus, error: String? = null) {
+        wallpaperStatus = status
+        wallpaperError = error
     }
 
     private fun drawCenterCrop(d: Drawable, canvas: Canvas, w: Int, h: Int) {

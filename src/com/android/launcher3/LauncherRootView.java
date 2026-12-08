@@ -99,7 +99,9 @@ public class LauncherRootView extends InsettableFrameLayout {
     }
 
     private void reloadFallbackBlur() {
-        if (!mFallbackBlurEnabled || !FallbackBlur.canReadWallpaper(getContext())) {
+        // Always try: the permission state check is stricter than what WallpaperManager needs
+        // on some devices, and failures are reported in the settings screen.
+        if (!mFallbackBlurEnabled) {
             return;
         }
         final int width = getWidth();
