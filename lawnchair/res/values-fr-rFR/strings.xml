@@ -862,6 +862,8 @@
     <string name="lawnchair_actions">Actions</string>
     <string name="lawnchair_action_failed">Échec du déclenchement de l\'action</string>
     <string name="please_wait">Veuillez patienter…</string>
+    <string name="inline_qsb_unfolded_label">Barre de recherche à côté du dock (déplié)</string>
+    <string name="inline_qsb_unfolded_description">Place la barre de recherche sur la même ligne que les icônes du dock, comme sur Pixel Fold et Pixel Tablet</string>
     <string name="fallback_blur_label">Flou de secours</string>
     <string name="fallback_blur_dock_label">Flouter le fond du dock</string>
     <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>

@@ -570,6 +570,7 @@ public class DeviceProfile {
 
         // Whether QSB might be inline in appropriate orientation (e.g. landscape).
         isQsbInline = isQsbInline(
+                context,
                 inv,
                 hotseatProfile,
                 mDeviceProperties,
@@ -774,11 +775,20 @@ public class DeviceProfile {
      * Takes care of the logic that determines if we show a the QSB inline or not.
      */
     private boolean isQsbInline(
+            Context context,
             InvariantDeviceProfile inv,
             HotseatProfile hotseatProfile,
             DeviceProperties deviceProperties,
             boolean isScalableGrid
     ) {
+        // Fork: on unfolded foldables (two panels), put the search bar next to the dock like the
+        // Pixel Fold / Pixel Tablet layout, even if the grid XML doesn't ask for it.
+        if (deviceProperties.isTwoPanels() && isScalableGrid && numHotseatRows == 1
+                && hotseatProfile.getQsbHeight() > 0
+                && PreferenceManager.getInstance(context).getInlineQsbUnfolded().get()) {
+            return true;
+        }
+
         // For foldable (two panel), we inline the qsb if we have the screen open and we are in
         // either Landscape or Portrait. This cal also be disabled in the device_profile.xml
         boolean twoPanelCanInline = inv.inlineQsb[INDEX_TWO_PANEL_PORTRAIT]
@@ -2040,7 +2050,8 @@ public class DeviceProfile {
      * Returns the number of pixels the QSB is translated from the bottom of the screen.
      */
     public int getQsbOffsetY() {
-        if (mDeviceProperties.isPhone() && isQsbInline) {
+        // Fork: inline QSB on unfolded foldables is vertically centred on the dock icons.
+        if ((mDeviceProperties.isPhone() || mDeviceProperties.isTwoPanels()) && isQsbInline) {
             return getHotseatBarBottomPadding()
                     - ((getHotseatProfile().getQsbHeight() - hotseatCellHeightPx) / 2);
         } else if (isQsbOnTop() || (mDeviceProperties.isLandscape() && isQsbInline)) { // LC-Note: isQsbOnTop

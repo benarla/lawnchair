@@ -169,6 +169,12 @@ fun GridSettings(prefs: PreferenceManager, prefs2: PreferenceManager2) {
                     text = stringResource(id = R.string.foldable_columns_error),
                 )
             }
+            // Fork: search bar next to the dock when unfolded.
+            SwitchPreference(
+                adapter = prefs.inlineQsbUnfolded.getAdapter(),
+                label = stringResource(id = R.string.inline_qsb_unfolded_label),
+                description = stringResource(id = R.string.inline_qsb_unfolded_description),
+            )
         } else {
             SliderPreference(
                 label = stringResource(id = R.string.dock_icons),

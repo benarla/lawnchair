@@ -17,6 +17,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="generic_smartspace_concatenated_desc">%1$s, %2$s</string>
     <string name="accessibility_smartspace_page">Page %1$d sur %2$d</string>
+    <string name="inline_qsb_unfolded_label">Barre de recherche à côté du dock (déplié)</string>
+    <string name="inline_qsb_unfolded_description">Place la barre de recherche sur la même ligne que les icônes du dock, comme sur Pixel Fold et Pixel Tablet</string>
     <string name="fallback_blur_label">Flou de secours</string>
     <string name="wallpaper_background_blur">Intensité du flou</string>
     <string name="fallback_blur_dock_label">Flouter le fond du dock</string>
