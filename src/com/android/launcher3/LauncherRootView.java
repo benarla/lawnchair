@@ -67,6 +67,9 @@ public class LauncherRootView extends InsettableFrameLayout {
     private int mFallbackBlurGeneration;
     private final WallpaperManagerCompat.OnColorsChangedListener mFallbackWallpaperListener =
             this::reloadFallbackBlur;
+    private final Runnable mFallbackOffsetListener = () -> {
+        if (mFallbackBlurProgress > 0f) invalidate();
+    };
 
     public LauncherRootView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -119,9 +122,11 @@ public class LauncherRootView extends InsettableFrameLayout {
         final int tint = FallbackBlur.tintColor(getContext());
         final Context appContext = getContext().getApplicationContext();
         Executors.THREAD_POOL_EXECUTOR.execute(() -> {
-            Bitmap[] blurredLevels = FallbackBlur.createBlurredWallpaperLevels(
+            app.lawnchair.blur.BlurredWallpaper result = FallbackBlur.createBlurredWallpaperLevels(
                     appContext, width, height, radius, levels, tint);
+            Bitmap[] blurredLevels = result == null ? null : result.levels;
             Bitmap blurred = blurredLevels == null ? null : blurredLevels[blurredLevels.length - 1];
+            int scaledWidth = result == null ? width : result.scaledWidth;
             post(() -> {
                 // Stale results are dropped; old bitmaps are left to the GC because the
                 // RenderThread may still reference them in a pending display list.
@@ -130,7 +135,7 @@ public class LauncherRootView extends InsettableFrameLayout {
                 }
                 mFallbackBlurBitmap = blurred;
                 mFallbackBlurLevels = blurredLevels;
-                FallbackBlur.publishBitmap(blurred, width, height);
+                FallbackBlur.publishBitmap(blurred, scaledWidth, height, width);
                 invalidate();
             });
         });
@@ -148,24 +153,22 @@ public class LauncherRootView extends InsettableFrameLayout {
         }
         int n = levels.length;
         if (n == 1) {
-            FallbackBlur.drawScaled(canvas, levels[0], mFallbackBlurBounds, mFallbackBlurPaint,
+            FallbackBlur.drawLevel(canvas, levels[0], getHeight(), mFallbackBlurPaint,
                     Math.round(p * 255));
             return;
         }
         float f = p * n;
         int i = Math.min((int) Math.floor(f), n);
         if (i >= n) {
-            FallbackBlur.drawScaled(canvas, levels[n - 1], mFallbackBlurBounds,
-                    mFallbackBlurPaint, 255);
+            FallbackBlur.drawLevel(canvas, levels[n - 1], getHeight(), mFallbackBlurPaint, 255);
             return;
         }
         if (i >= 1) {
-            FallbackBlur.drawScaled(canvas, levels[i - 1], mFallbackBlurBounds,
-                    mFallbackBlurPaint, 255);
+            FallbackBlur.drawLevel(canvas, levels[i - 1], getHeight(), mFallbackBlurPaint, 255);
         }
         float t = f - i;
         if (t > 0f) {
-            FallbackBlur.drawScaled(canvas, levels[i], mFallbackBlurBounds, mFallbackBlurPaint,
+            FallbackBlur.drawLevel(canvas, levels[i], getHeight(), mFallbackBlurPaint,
                     Math.round(t * 255));
         }
     }
@@ -185,6 +188,7 @@ public class LauncherRootView extends InsettableFrameLayout {
         if (mFallbackBlurEnabled) {
             WallpaperManagerCompat.INSTANCE.get(getContext())
                     .addOnChangeListener(mFallbackWallpaperListener);
+            FallbackBlur.addBitmapListener(mFallbackOffsetListener);
             if (mFallbackBlurBitmap == null) {
                 reloadFallbackBlur();
             }
@@ -197,6 +201,7 @@ public class LauncherRootView extends InsettableFrameLayout {
         if (mFallbackBlurEnabled) {
             WallpaperManagerCompat.INSTANCE.get(getContext())
                     .removeOnChangeListener(mFallbackWallpaperListener);
+            FallbackBlur.removeBitmapListener(mFallbackOffsetListener);
         }
     }
 

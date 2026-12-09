@@ -15,7 +15,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.preferences.PreferenceManager
@@ -52,11 +55,50 @@ object FallbackBlur {
     var sharedBitmap: Bitmap? = null
         private set
 
-    /** Size (px) of the area the shared bitmap covers, i.e. the launcher root view. */
+    /**
+     * Full-resolution width (px) of the shared bitmap: the wallpaper scaled to fill the screen
+     * height, NOT cropped horizontally, so it can follow the wallpaper scroll offset like the
+     * system does.
+     */
     @JvmStatic
     @Volatile
     var sharedSourceWidth: Int = 0
         private set
+
+    /** Width (px) of the launcher root view (the visible viewport). */
+    @JvmStatic
+    @Volatile
+    var sharedViewportWidth: Int = 0
+        private set
+
+    /**
+     * Wallpaper x offset (0..1) last sent by the launcher to WallpaperManager. The system shows
+     * the part of the wallpaper starting at (scaledWidth - screenWidth) * offset.
+     */
+    @JvmStatic
+    @Volatile
+    var wallpaperOffsetX: Float = 0.5f
+        private set
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val notifyListeners = Runnable {
+        bitmapVersion.value++
+        bitmapListeners.forEach { it.run() }
+    }
+
+    /** Called from WallpaperOffsetInterpolator (any thread) after setWallpaperOffsets(). */
+    @JvmStatic
+    fun onWallpaperOffsetChanged(offsetX: Float) {
+        if (offsetX == wallpaperOffsetX) return
+        wallpaperOffsetX = offsetX
+        if (sharedBitmap == null) return
+        mainHandler.removeCallbacks(notifyListeners)
+        mainHandler.post(notifyListeners)
+    }
+
+    /** Window x (px) where the left edge of the shared bitmap currently sits (<= 0). */
+    @JvmStatic
+    fun bitmapLeft(): Float = -(sharedSourceWidth - sharedViewportWidth).coerceAtLeast(0) * wallpaperOffsetX
 
     @JvmStatic
     @Volatile
@@ -70,8 +112,9 @@ object FallbackBlur {
 
     /** Publishes a new blurred wallpaper. Main thread only. */
     @JvmStatic
-    fun publishBitmap(bitmap: Bitmap?, sourceWidth: Int, sourceHeight: Int) {
+    fun publishBitmap(bitmap: Bitmap?, sourceWidth: Int, sourceHeight: Int, viewportWidth: Int) {
         sharedBitmap = bitmap
+        sharedViewportWidth = viewportWidth
         sharedSourceWidth = sourceWidth
         sharedSourceHeight = sourceHeight
         bitmapVersion.value++
@@ -168,7 +211,7 @@ object FallbackBlur {
         radiusPx: Int,
         levels: Int,
         tint: Int,
-    ): Array<Bitmap>? {
+    ): BlurredWallpaper? {
         if (width <= 0 || height <= 0 || levels < 1) return null
         return try {
             val wm = android.app.WallpaperManager.getInstance(context)
@@ -178,10 +221,11 @@ object FallbackBlur {
                 setStatus(if (isLive) WallpaperStatus.LIVE_WALLPAPER else WallpaperStatus.UNAVAILABLE)
                 return null
             }
-            val w = max(1, width / DOWNSCALE)
+            val fullWidth = scaledWallpaperWidth(wallpaper, width, height)
+            val w = max(1, fullWidth / DOWNSCALE)
             val h = max(1, height / DOWNSCALE)
             val source = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            drawCenterCrop(wallpaper, Canvas(source), w, h)
+            drawFillHeight(wallpaper, Canvas(source), w, h)
             val maxR = radiusPx.toFloat() / DOWNSCALE
             val tintAlpha = Color.alpha(tint)
             val result = Array(levels) { i ->
@@ -197,7 +241,7 @@ object FallbackBlur {
             }
             // A live wallpaper only exposes its static preview/fallback image.
             setStatus(if (isLive) WallpaperStatus.LIVE_WALLPAPER else WallpaperStatus.LOADED)
-            result
+            BlurredWallpaper(result, fullWidth)
         } catch (e: SecurityException) {
             Log.w(TAG, "No permission to read the wallpaper", e)
             setStatus(WallpaperStatus.NO_PERMISSION, e.message)
@@ -214,7 +258,20 @@ object FallbackBlur {
         wallpaperError = error
     }
 
-    private fun drawCenterCrop(d: Drawable, canvas: Canvas, w: Int, h: Int) {
+    /**
+     * Width (px) of the wallpaper once scaled like the system does: enough to cover the screen,
+     * keeping its whole width (the extra width is what the scroll offset pans over).
+     */
+    private fun scaledWallpaperWidth(d: Drawable, width: Int, height: Int): Int {
+        val dw = d.intrinsicWidth
+        val dh = d.intrinsicHeight
+        if (dw <= 0 || dh <= 0) return width
+        val scale = max(width.toFloat() / dw, height.toFloat() / dh)
+        return max(width, (dw * scale).roundToInt())
+    }
+
+    /** Draws [d] filling [w] x [h]: full width, vertically centred (y offset 0.5). */
+    private fun drawFillHeight(d: Drawable, canvas: Canvas, w: Int, h: Int) {
         val dw = d.intrinsicWidth
         val dh = d.intrinsicHeight
         if (dw <= 0 || dh <= 0) {
@@ -231,14 +288,24 @@ object FallbackBlur {
         d.draw(canvas)
     }
 
-    /** Draws [bitmap] stretched over [bounds] with bilinear filtering at [alpha] (0..255). */
+    private val drawRect = RectF()
+
+    /**
+     * Draws a level of the shared blurred wallpaper at its current scroll position over the
+     * launcher root view (window coordinates), with bilinear filtering at [alpha] (0..255).
+     */
     @JvmStatic
-    fun drawScaled(canvas: Canvas, bitmap: Bitmap, bounds: Rect, paint: Paint, alpha: Int) {
+    fun drawLevel(canvas: Canvas, bitmap: Bitmap, height: Int, paint: Paint, alpha: Int) {
+        val left = bitmapLeft()
+        drawRect.set(left, 0f, left + sharedSourceWidth, height.toFloat())
         paint.alpha = alpha
         paint.isFilterBitmap = true
-        canvas.drawBitmap(bitmap, null, bounds, paint)
+        canvas.drawBitmap(bitmap, null, drawRect, paint)
     }
 }
+
+/** Blur levels (weakest to strongest) and the full-resolution width they cover. */
+class BlurredWallpaper(@JvmField val levels: Array<Bitmap>, @JvmField val scaledWidth: Int)
 
 /** Small, dependency-free box blur on an ARGB_8888 bitmap (in place). */
 internal object StackBoxBlur {

@@ -310,6 +310,8 @@ public class WallpaperOffsetInterpolator {
         private void setOffsetSafely(IBinder token) {
             try {
                 mWM.setWallpaperOffsets(token, mCurrentOffset, 0.5f);
+                // Fork: let the fallback blur follow the wallpaper scroll position.
+                app.lawnchair.blur.FallbackBlur.onWallpaperOffsetChanged(mCurrentOffset);
             } catch (IllegalArgumentException e) {
                 Log.e(TAG, "Error updating wallpaper offset: " + e);
             } catch (SecurityException e) {

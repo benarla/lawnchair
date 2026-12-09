@@ -83,6 +83,8 @@ object GlassPainter {
         }
         // bitmap -> window (undo the downscale), then window -> local coordinates.
         shaderMatrix.setScale(srcW.toFloat() / bitmap.width, srcH.toFloat() / bitmap.height)
+        // Follow the wallpaper scroll offset, like the system wallpaper.
+        shaderMatrix.postTranslate(FallbackBlur.bitmapLeft(), 0f)
         shaderMatrix.postConcat(windowToLocal)
         shader!!.setLocalMatrix(shaderMatrix)
         paint.shader = shader
