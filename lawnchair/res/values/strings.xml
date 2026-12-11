@@ -745,8 +745,6 @@
     <string name="vertical_dock_unfolded">Unfolded only</string>
     <string name="vertical_dock_always">Folded and unfolded</string>
     <string name="vertical_dock_left_label">Dock on the left (left-handed)</string>
-    <string name="inline_qsb_unfolded_label">Search bar next to the dock when unfolded</string>
-    <string name="inline_qsb_unfolded_description">Places the search bar on the same row as the dock icons, like on Pixel Fold and Pixel Tablet</string>
     <string name="fallback_blur_label">Fallback blur</string>
     <string name="fallback_blur_dock_label">Blur dock background</string>
     <string name="fallback_blur_dock_description">Requires the dock background to be enabled. Lower its opacity to see the blur.</string>

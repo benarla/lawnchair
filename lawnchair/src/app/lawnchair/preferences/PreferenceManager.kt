@@ -116,9 +116,6 @@ class PreferenceManager @Inject constructor(
     val hotseatColumns = IntPref("pref_hotseatColumns", calculatedGridSpec.hotseatColumns, reloadGrid)
     val hotseatColumnsUnfolded = IntPref("pref_hotseatColumnsUnfolded", calculatedGridSpec.hotseatColumnsUnfolded, reloadGrid)
 
-    // Fork: search bar on the same row as the dock when unfolded (Pixel Fold / tablet layout).
-    val inlineQsbUnfolded = BoolPref("pref_inlineQsbUnfolded", true, reloadGrid)
-
     // Fork: vertical dock on the side (iPhone Duo style). 0 off, 1 folded, 2 unfolded, 3 always.
     val verticalDockMode = IntPref("pref_verticalDockMode", 0, reloadGrid)
     val verticalDockLeft = BoolPref("pref_verticalDockLeft", false, reloadGrid)

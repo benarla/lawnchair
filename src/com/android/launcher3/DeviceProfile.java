@@ -584,7 +584,6 @@ public class DeviceProfile {
 
         // Whether QSB might be inline in appropriate orientation (e.g. landscape).
         isQsbInline = isQsbInline(
-                context,
                 inv,
                 hotseatProfile,
                 mDeviceProperties,
@@ -789,19 +788,11 @@ public class DeviceProfile {
      * Takes care of the logic that determines if we show a the QSB inline or not.
      */
     private boolean isQsbInline(
-            Context context,
             InvariantDeviceProfile inv,
             HotseatProfile hotseatProfile,
             DeviceProperties deviceProperties,
             boolean isScalableGrid
     ) {
-        // Fork: on unfolded foldables (two panels), put the search bar next to the dock like the
-        // Pixel Fold / Pixel Tablet layout, even if the grid XML doesn't ask for it.
-        if (deviceProperties.isTwoPanels() && isScalableGrid && numHotseatRows == 1
-                && hotseatProfile.getQsbHeight() > 0
-                && PreferenceManager.getInstance(context).getInlineQsbUnfolded().get()) {
-            return true;
-        }
 
         // For foldable (two panel), we inline the qsb if we have the screen open and we are in
         // either Landscape or Portrait. This cal also be disabled in the device_profile.xml
@@ -1918,13 +1909,17 @@ public class DeviceProfile {
             int paddingBottom = Math.max((int) (mInsets.bottom + cellLayoutPaddingPx.bottom), 0);
             if (mForceVerticalBar && numShownHotseatIcons > 0) {
                 // Fork: gather the icons in the middle of the side, leaving free space at both
-                // ends like the iPhone Duo dock, instead of spreading them over the full height.
-                int available = mDeviceProperties.getHeightPx() - paddingTop - paddingBottom;
-                int wanted = numShownHotseatIcons * (iconSizePx + Math.max(hotseatBorderSpace,
-                        iconSizePx / 2));
-                int extra = Math.max(0, (available - wanted) / 2);
-                paddingTop += extra;
-                paddingBottom += extra;
+                // ends like the iPhone Duo dock. Only the system insets are used as a base: the
+                // cell layout paddings of the unfolded (two-panel) grid are much larger and left
+                // too little height, so icons overlapped.
+                int base = Math.max(mInsets.top, mInsets.bottom);
+                int available = Math.max(0, mDeviceProperties.getHeightPx() - 2 * base);
+                int perIcon = iconSizePx;
+                int wanted = Math.min(available,
+                        numShownHotseatIcons * (perIcon + Math.max(hotseatBorderSpace, perIcon / 2)));
+                int extra = (available - wanted) / 2;
+                paddingTop = base + extra;
+                paddingBottom = base + extra;
             }
 
             if (isSeascape()) {
@@ -2074,8 +2069,7 @@ public class DeviceProfile {
      * Returns the number of pixels the QSB is translated from the bottom of the screen.
      */
     public int getQsbOffsetY() {
-        // Fork: inline QSB on unfolded foldables is vertically centred on the dock icons.
-        if ((mDeviceProperties.isPhone() || mDeviceProperties.isTwoPanels()) && isQsbInline) {
+        if (mDeviceProperties.isPhone() && isQsbInline) {
             return getHotseatBarBottomPadding()
                     - ((getHotseatProfile().getQsbHeight() - hotseatCellHeightPx) / 2);
         } else if (isQsbOnTop() || (mDeviceProperties.isLandscape() && isQsbInline)) { // LC-Note: isQsbOnTop
