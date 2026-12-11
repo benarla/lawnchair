@@ -745,6 +745,10 @@
     <string name="vertical_dock_unfolded">Unfolded only</string>
     <string name="vertical_dock_always">Folded and unfolded</string>
     <string name="vertical_dock_left_label">Dock on the left (left-handed)</string>
+    <string name="split_swipe_down_label">Different swipe down left / right</string>
+    <string name="split_swipe_down_description">Swiping down on the left and right halves of the home screen trigger different actions</string>
+    <string name="gesture_swipe_down_left">Swipe down (left half)</string>
+    <string name="gesture_swipe_down_right">Swipe down (right half)</string>
     <string name="fallback_blur_label">Fallback blur</string>
     <string name="fallback_blur_dock_label">Blur dock background</string>
     <string name="fallback_blur_dock_description">Requires the dock background to be enabled. Lower its opacity to see the blur.</string>

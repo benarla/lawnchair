@@ -16,9 +16,10 @@ val gestureHandlerOptions = listOf(
     GestureHandlerOption.OpenAssistant,
 )
 
+// Fork: app search stays available with the deck layout (the drawer still exists and its
+// search works), only "open app drawer" is hidden.
 private val optionsDisabledInDeckLayout = setOf(
     GestureHandlerOption.OpenAppDrawer,
-    GestureHandlerOption.OpenAppSearch,
 )
 
 fun filterGestureHandlerOptions(deckLayoutEnabled: Boolean): List<GestureHandlerOption> {

@@ -9,6 +9,8 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.GestureHandlerPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
+import app.lawnchair.ui.preferences.components.controls.SwitchPreference
+import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import com.android.launcher3.R
@@ -32,10 +34,25 @@ fun GesturePreferences(
                 adapter = prefs.swipeUpGestureHandler.getAdapter(),
                 label = stringResource(id = R.string.gesture_swipe_up),
             )
+            // Fork: optional different actions for the left and right halves of the screen.
+            val splitSwipeDownAdapter = prefs.splitSwipeDown.getAdapter()
+            SwitchPreference(
+                adapter = splitSwipeDownAdapter,
+                label = stringResource(id = R.string.split_swipe_down_label),
+                description = stringResource(id = R.string.split_swipe_down_description),
+            )
             GestureHandlerPreference(
                 adapter = prefs.swipeDownGestureHandler.getAdapter(),
-                label = stringResource(id = R.string.gesture_swipe_down),
+                label = stringResource(
+                    id = if (splitSwipeDownAdapter.state.value) R.string.gesture_swipe_down_left else R.string.gesture_swipe_down,
+                ),
             )
+            ExpandAndShrink(visible = splitSwipeDownAdapter.state.value) {
+                GestureHandlerPreference(
+                    adapter = prefs.swipeDownRightGestureHandler.getAdapter(),
+                    label = stringResource(id = R.string.gesture_swipe_down_right),
+                )
+            }
             GestureHandlerPreference(
                 adapter = prefs.twoFingerSwipeUpGestureHandler.getAdapter(),
                 label = stringResource(id = R.string.gesture_two_finger_swipe_up),

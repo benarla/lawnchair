@@ -867,6 +867,17 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = GestureHandlerConfig.OpenNotifications,
     )
 
+    // Fork: different swipe-down actions for the left and right halves of the home screen.
+    val splitSwipeDown = preference(
+        key = booleanPreferencesKey(name = "fork_split_swipe_down"),
+        defaultValue = false,
+    )
+
+    val swipeDownRightGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("fork_swipe_down_right_gesture_handler"),
+        defaultValue = GestureHandlerConfig.OpenQuickSettings,
+    )
+
     val twoFingerSwipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("two_finger_swipe_up_gesture_handler"),
         defaultValue = GestureHandlerConfig.NoOp,

@@ -31,6 +31,11 @@ class VerticalSwipeTouchController(
     private var overrideTwoFingerSwipeUp = false
     private var overrideTwoFingerSwipeDown = false
 
+    // Fork: left/right split swipe down.
+    private var splitSwipeDown = false
+    private var overrideSwipeDownRight = false
+    private var downOnRightHalf = false
+
     private var noIntercept = false
     private var currentMillis = 0L
     private var currentVelocity = 0f
@@ -55,6 +60,12 @@ class VerticalSwipeTouchController(
                 .onEach { overrideSwipeDown = it != prefs.swipeDownGestureHandler.defaultValue && it !is GestureHandlerConfig.OpenNotifications }
                 .launchIn(this)
             // Override when a custom gesture handler is configured, as launcher does not handle these by default
+            prefs.splitSwipeDown.get()
+                .onEach { splitSwipeDown = it }
+                .launchIn(this)
+            prefs.swipeDownRightGestureHandler.get()
+                .onEach { overrideSwipeDownRight = it !is GestureHandlerConfig.NoOp }
+                .launchIn(this)
             prefs.twoFingerSwipeUpGestureHandler.get()
                 .onEach { overrideTwoFingerSwipeUp = it !is GestureHandlerConfig.NoOp }
                 .launchIn(this)
@@ -73,6 +84,8 @@ class VerticalSwipeTouchController(
             downOnPagedDock = isOnPagedDock(ev)
             downX = ev.x
             downY = ev.y
+            val width = launcher.dragLayer.width
+            downOnRightHalf = width > 0 && ev.x >= width / 2f
             maxPointerCount = 1
         } else if (downOnPagedDock && !noIntercept &&
             HorizontalSwipeFilter.isHorizontalSwipe(ev.x - downX, ev.y - downY, touchSlop / 2f)
@@ -136,8 +149,12 @@ class VerticalSwipeTouchController(
                     gestureController.onTwoFingerSwipeUp()
                 }
             } else {
-                if (effectivePointerCount == 1 && overrideSwipeDown) {
-                    gestureController.onSwipeDown()
+                if (effectivePointerCount == 1 && isSwipeDownOverridden()) {
+                    if (isRightSwipeDown()) {
+                        gestureController.onSwipeDownRight()
+                    } else {
+                        gestureController.onSwipeDown()
+                    }
                 } else if (effectivePointerCount == 2 && overrideTwoFingerSwipeDown) {
                     gestureController.onTwoFingerSwipeDown()
                 }
@@ -158,7 +175,7 @@ class VerticalSwipeTouchController(
                 if (overrideSwipeUp) {
                     directions = directions or BothAxesSwipeDetector.DIRECTION_UP
                 }
-                if (overrideSwipeDown) {
+                if (isSwipeDownOverridden()) {
                     directions = directions or BothAxesSwipeDetector.DIRECTION_DOWN
                 }
             }
@@ -174,6 +191,15 @@ class VerticalSwipeTouchController(
         }
         return directions
     }
+
+    /** Fork: the right half uses its own action when the split swipe down is enabled. */
+    private fun isRightSwipeDown() = splitSwipeDown && downOnRightHalf
+
+    /**
+     * Whether this controller handles a one-finger swipe down for the current touch. On the left
+     * half (or without split), "open notifications" is left to the launcher's native shade drag.
+     */
+    private fun isSwipeDownOverridden() = if (isRightSwipeDown()) overrideSwipeDownRight else overrideSwipeDown
 
     private fun computeVelocity(delta: Float, millis: Long): Float {
         val previousMillis = currentMillis

@@ -869,6 +869,10 @@
     <string name="vertical_dock_unfolded">Déplié uniquement</string>
     <string name="vertical_dock_always">Plié et déplié</string>
     <string name="vertical_dock_left_label">Dock à gauche (gaucher)</string>
+    <string name="split_swipe_down_label">Balayage vers le bas gauche / droite</string>
+    <string name="split_swipe_down_description">Le balayage vers le bas déclenche une action différente sur la moitié gauche et la moitié droite de l’écran d’accueil</string>
+    <string name="gesture_swipe_down_left">Balayage vers le bas (moitié gauche)</string>
+    <string name="gesture_swipe_down_right">Balayage vers le bas (moitié droite)</string>
     <string name="fallback_blur_label">Flou de secours</string>
     <string name="fallback_blur_dock_label">Flouter le fond du dock</string>
     <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>
