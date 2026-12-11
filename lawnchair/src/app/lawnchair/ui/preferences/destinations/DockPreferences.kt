@@ -171,31 +171,6 @@ fun GridSettings(prefs: PreferenceManager, prefs2: PreferenceManager2) {
                     text = stringResource(id = R.string.foldable_columns_error),
                 )
             }
-            // Fork: vertical dock on the side of the screen (iPhone Duo style).
-            val verticalDockModeAdapter = prefs.verticalDockMode.getAdapter()
-            ListPreference(
-                adapter = verticalDockModeAdapter,
-                entries = listOf(
-                    ListPreferenceEntry(0) { stringResource(R.string.vertical_dock_off) },
-                    ListPreferenceEntry(1) { stringResource(R.string.vertical_dock_folded) },
-                    ListPreferenceEntry(2) { stringResource(R.string.vertical_dock_unfolded) },
-                    ListPreferenceEntry(3) { stringResource(R.string.vertical_dock_always) },
-                ),
-                label = stringResource(id = R.string.vertical_dock_label),
-                description = stringResource(id = R.string.vertical_dock_description),
-            )
-            ExpandAndShrink(visible = verticalDockModeAdapter.state.value != 0) {
-                SwitchPreference(
-                    adapter = prefs.verticalDockLeft.getAdapter(),
-                    label = stringResource(id = R.string.vertical_dock_left_label),
-                )
-            }
-            // Fork: search bar next to the dock when unfolded.
-            SwitchPreference(
-                adapter = prefs.inlineQsbUnfolded.getAdapter(),
-                label = stringResource(id = R.string.inline_qsb_unfolded_label),
-                description = stringResource(id = R.string.inline_qsb_unfolded_description),
-            )
         } else {
             SliderPreference(
                 label = stringResource(id = R.string.dock_icons),
@@ -204,6 +179,32 @@ fun GridSettings(prefs: PreferenceManager, prefs2: PreferenceManager2) {
                 valueRange = 3..10,
             )
         }
+        // Fork (shown on every device, Samsung foldables are not always detected as
+        // multi-display): vertical dock on the side of the screen (iPhone Duo style).
+        val verticalDockModeAdapter = prefs.verticalDockMode.getAdapter()
+        ListPreference(
+            adapter = verticalDockModeAdapter,
+            entries = listOf(
+                ListPreferenceEntry(0) { stringResource(R.string.vertical_dock_off) },
+                ListPreferenceEntry(1) { stringResource(R.string.vertical_dock_folded) },
+                ListPreferenceEntry(2) { stringResource(R.string.vertical_dock_unfolded) },
+                ListPreferenceEntry(3) { stringResource(R.string.vertical_dock_always) },
+            ),
+            label = stringResource(id = R.string.vertical_dock_label),
+            description = stringResource(id = R.string.vertical_dock_description),
+        )
+        ExpandAndShrink(visible = verticalDockModeAdapter.state.value != 0) {
+            SwitchPreference(
+                adapter = prefs.verticalDockLeft.getAdapter(),
+                label = stringResource(id = R.string.vertical_dock_left_label),
+            )
+        }
+        // Fork: search bar next to the dock when unfolded.
+        SwitchPreference(
+            adapter = prefs.inlineQsbUnfolded.getAdapter(),
+            label = stringResource(id = R.string.inline_qsb_unfolded_label),
+            description = stringResource(id = R.string.inline_qsb_unfolded_description),
+        )
         SliderPreference(
             label = stringResource(id = R.string.dock_rows),
             adapter = hotseatRowsAdapter,
