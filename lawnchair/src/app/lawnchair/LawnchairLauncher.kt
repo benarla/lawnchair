@@ -51,6 +51,7 @@ import app.lawnchair.ui.popup.LawnchairShortcut
 import app.lawnchair.util.getThemedIconPacksInstalled
 import app.lawnchair.util.unsafeLazy
 import app.lawnchair.views.LawnchairFloatingSurfaceView
+import app.lawnchair.widgetpage.WidgetPageOverlay
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BubbleTextView
@@ -97,6 +98,10 @@ import kotlinx.coroutines.launch
 
 class LawnchairLauncher : QuickstepLauncher() {
     private val defaultOverlay by unsafeLazy { OverlayCallbackImpl(this) }
+
+    // Fork: widget page in place of the Google feed (selected as feed provider).
+    private val useWidgetPage by unsafeLazy { WidgetPageOverlay.isSelected(this) }
+    private val widgetPageOverlay by unsafeLazy { WidgetPageOverlay(this) }
     private val prefs by unsafeLazy { PreferenceManager.getInstance(this) }
     private val preferenceManager2 by unsafeLazy { PreferenceManager2.getInstance(this) }
     private val insetsController: WindowInsetsControllerCompat by lazy {
@@ -162,10 +167,23 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onCreate(savedInstanceState)
 
         prefs.launcherTheme.subscribeChanges(this, ::updateTheme)
-        prefs.feedProvider.subscribeChanges(this, defaultOverlay::reconnect)
+        prefs.feedProvider.subscribeChanges(this) {
+            if (WidgetPageOverlay.isSelected(this) != useWidgetPage) {
+                recreateIfNotScheduled()
+            } else if (!useWidgetPage) {
+                defaultOverlay.reconnect()
+            }
+        }
         preferenceManager2.enableFeed.get().distinctUntilChanged().onEach { enable ->
-            defaultOverlay.setEnableFeed(enable)
+            if (WidgetPageOverlay.isSelected(this) != useWidgetPage) {
+                recreateIfNotScheduled()
+            } else if (!useWidgetPage) {
+                defaultOverlay.setEnableFeed(enable)
+            }
         }.launchIn(scope = lifecycleScope)
+        if (useWidgetPage) {
+            addBackAnimationCallback(widgetPageOverlay.backHandler)
+        }
         launcher.stateManager.addStateListener(clearSearchStateListener)
 
         if (prefs.autoLaunchRoot.get()) {
@@ -505,7 +523,12 @@ class LawnchairLauncher : QuickstepLauncher() {
         SmartspacerClient.close()
     }
 
-    override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
+    override fun getDefaultOverlay(): LauncherOverlayManager = if (useWidgetPage) widgetPageOverlay else defaultOverlay
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (useWidgetPage && widgetPageOverlay.onActivityResult(requestCode, resultCode)) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
 
     fun recreateIfNotScheduled() {
         if (sRestartFlags == 0) {

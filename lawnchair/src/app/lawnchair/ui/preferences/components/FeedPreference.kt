@@ -17,6 +17,7 @@ import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
+import app.lawnchair.widgetpage.WidgetPageStore
 import com.android.launcher3.R
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 
@@ -57,9 +58,18 @@ fun FeedPreference(
     val context = LocalContext.current
     val adapter = preferenceManager().feedProvider.getAdapter()
     val preferredPackage = adapter.state.value
-    val entries = remember { getEntries(context) }
+    // Fork: built-in widget page listed first.
+    val widgetPageLabel = stringResource(R.string.widget_page_title)
+    val entries = remember {
+        listOf(ListPreferenceEntry(value = WidgetPageStore.PROVIDER_KEY, label = { widgetPageLabel })) +
+            getEntries(context)
+    }
     val resolvedPackage = remember(preferredPackage) {
-        FeedBridge.getInstance(context).resolveBridge(preferredPackage)?.packageName ?: "com.google.android.googlequicksearchbox"
+        if (preferredPackage == WidgetPageStore.PROVIDER_KEY) {
+            WidgetPageStore.PROVIDER_KEY
+        } else {
+            FeedBridge.getInstance(context).resolveBridge(preferredPackage)?.packageName ?: "com.google.android.googlequicksearchbox"
+        }
     }
     Log.d("FEEDDDDD", "FeedPreference: $preferredPackage, $resolvedPackage")
     val resolvedEntry = entries.firstOrNull {

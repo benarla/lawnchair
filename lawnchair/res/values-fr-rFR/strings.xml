@@ -873,6 +873,15 @@
     <string name="split_swipe_down_description">Le balayage vers le bas déclenche une action différente sur la moitié gauche et la moitié droite de l’écran d’accueil</string>
     <string name="gesture_swipe_down_left">Balayage vers le bas (moitié gauche)</string>
     <string name="gesture_swipe_down_right">Balayage vers le bas (moitié droite)</string>
+    <string name="widget_page_title">Widgets</string>
+    <string name="widget_page_empty">Aucun widget pour l’instant. Touchez « Ajouter un widget ».</string>
+    <string name="widget_page_add">Ajouter un widget</string>
+    <string name="widget_page_full_width">Pleine largeur</string>
+    <string name="widget_page_half_width">Demi-largeur</string>
+    <string name="widget_page_taller">Plus haut</string>
+    <string name="widget_page_shorter">Moins haut</string>
+    <string name="widget_page_move_up">Monter</string>
+    <string name="widget_page_remove">Supprimer</string>
     <string name="fallback_blur_label">Flou de secours</string>
     <string name="fallback_blur_dock_label">Flouter le fond du dock</string>
     <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>
