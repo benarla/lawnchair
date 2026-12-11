@@ -929,7 +929,10 @@ public class DeviceProfile {
         // Extra height needed for additional dock rows
         int extraRowsHeight = (numHotseatRows - 1) * hotseatCellHeightPx;
 
-        if (isVerticalBarLayout()) {
+        if (mForceVerticalBar) {
+            // Fork: slim vertical dock, just the icons plus a small margin on each side.
+            hotseatBarSizePx = hotseatIconSizePx + 2 * getForcedVerticalBarGapPx();
+        } else if (isVerticalBarLayout()) {
             hotseatBarSizePx = hotseatIconSizePx + getHotseatProfile().getBarEdgePaddingPx()
                     + getHotseatProfile().getBarWorkspaceSpacePx()
                     + space;
@@ -1763,7 +1766,27 @@ public class DeviceProfile {
      */
     private void updateWorkspacePadding() {
         Rect padding = workspacePadding;
-        if (isVerticalBarLayout()) {
+        if (mForceVerticalBar) {
+            // Fork: let the home screen use all the width left by the slim vertical dock.
+            int gap = getForcedVerticalBarGapPx();
+            int sideMargin = mIsResponsiveGrid
+                    ? mResponsiveWorkspaceWidthSpec.getStartPaddingPx() : edgeMarginPx;
+            if (mIsResponsiveGrid) {
+                padding.top = mResponsiveWorkspaceHeightSpec.getStartPaddingPx();
+                padding.bottom = Math.max(0,
+                        mResponsiveWorkspaceHeightSpec.getEndPaddingPx() - mInsets.bottom);
+            } else {
+                padding.top = 0;
+                padding.bottom = edgeMarginPx;
+            }
+            if (isSeascape()) {
+                padding.left = hotseatBarSizePx + gap;
+                padding.right = sideMargin;
+            } else {
+                padding.left = sideMargin;
+                padding.right = hotseatBarSizePx + gap;
+            }
+        } else if (isVerticalBarLayout()) {
             if (mIsResponsiveGrid) {
                 padding.top = mResponsiveWorkspaceHeightSpec.getStartPaddingPx();
                 padding.bottom = Math.max(0,
@@ -1922,7 +1945,15 @@ public class DeviceProfile {
                 paddingBottom = base + extra;
             }
 
-            if (isSeascape()) {
+            if (mForceVerticalBar) {
+                // Fork: slim vertical dock, icons centred in the bar.
+                int gap = getForcedVerticalBarGapPx();
+                if (isSeascape()) {
+                    hotseatBarPadding.set(mInsets.left + gap, paddingTop, gap, paddingBottom);
+                } else {
+                    hotseatBarPadding.set(gap, paddingTop, mInsets.right + gap, paddingBottom);
+                }
+            } else if (isSeascape()) {
                 hotseatBarPadding.set(mInsets.left + getHotseatProfile().getBarEdgePaddingPx(),
                         paddingTop, getHotseatProfile().getBarWorkspaceSpacePx(), paddingBottom);
             } else {
@@ -2201,6 +2232,11 @@ public class DeviceProfile {
      * When {@code false}, either device is in portrait mode or the device is in landscape mode and
      * the hotseat is on the bottom row.
      */
+    /** Fork: margin on each side of the icons in the forced vertical dock. */
+    private int getForcedVerticalBarGapPx() {
+        return pxFromDp(10, mMetrics);
+    }
+
     public boolean isVerticalBarLayout() {
         return mForceVerticalBar
                 || (mDeviceProperties.isLandscape() && mDeviceProperties.getTransposeLayoutWithOrientation());
