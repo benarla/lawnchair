@@ -41,6 +41,8 @@ import app.lawnchair.ui.preferences.components.WallpaperPreview
 import app.lawnchair.ui.preferences.components.WithWallpaper
 import app.lawnchair.ui.preferences.components.clipToBottomPercentage
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
+import app.lawnchair.ui.preferences.components.controls.ListPreference
+import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
@@ -167,6 +169,25 @@ fun GridSettings(prefs: PreferenceManager, prefs2: PreferenceManager2) {
             ) {
                 WarningPreference(
                     text = stringResource(id = R.string.foldable_columns_error),
+                )
+            }
+            // Fork: vertical dock on the side of the screen (iPhone Duo style).
+            val verticalDockModeAdapter = prefs.verticalDockMode.getAdapter()
+            ListPreference(
+                adapter = verticalDockModeAdapter,
+                entries = listOf(
+                    ListPreferenceEntry(0) { stringResource(R.string.vertical_dock_off) },
+                    ListPreferenceEntry(1) { stringResource(R.string.vertical_dock_folded) },
+                    ListPreferenceEntry(2) { stringResource(R.string.vertical_dock_unfolded) },
+                    ListPreferenceEntry(3) { stringResource(R.string.vertical_dock_always) },
+                ),
+                label = stringResource(id = R.string.vertical_dock_label),
+                description = stringResource(id = R.string.vertical_dock_description),
+            )
+            ExpandAndShrink(visible = verticalDockModeAdapter.state.value != 0) {
+                SwitchPreference(
+                    adapter = prefs.verticalDockLeft.getAdapter(),
+                    label = stringResource(id = R.string.vertical_dock_left_label),
                 )
             }
             // Fork: search bar next to the dock when unfolded.

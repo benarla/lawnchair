@@ -352,6 +352,10 @@ public class DeviceProfile {
     private float drawerPaddingTopFactor;
     private PreferenceManager2 preferenceManager2 = null;
 
+    // Fork: forced vertical dock (iPhone Duo style), see constructor.
+    private boolean mForceVerticalBar;
+    private boolean mVerticalBarOnLeft;
+
     /** TODO: Once we fully migrate to staged split, remove "isMultiWindowMode" */
     DeviceProfile(Context context, InvariantDeviceProfile inv, Info info,
             WindowManagerProxy wmProxy, ThemeManager themeManager, WindowBounds windowBounds,
@@ -388,6 +392,16 @@ public class DeviceProfile {
 
         mInsets.set(windowBounds.insets);
         this.mDisplayOptionSpec = displayOptionSpec;
+
+        // Fork: vertical dock on the side of the screen (iPhone Duo style).
+        // 0 = off, 1 = folded only, 2 = unfolded only, 3 = always.
+        PreferenceManager forkPrefs = PreferenceManager.getInstance(context);
+        int verticalDockMode = forkPrefs.getVerticalDockMode().get();
+        boolean unfolded = mDeviceProperties.isTwoPanels();
+        mForceVerticalBar = !isMultiWindowMode && (verticalDockMode == 3
+                || (verticalDockMode == 1 && !unfolded)
+                || (verticalDockMode == 2 && unfolded));
+        mVerticalBarOnLeft = forkPrefs.getVerticalDockLeft().get();
 
         // TODO(b/241386436): shouldn't change any launcher behaviour
         mIsResponsiveGrid = inv.workspaceSpecsId != INVALID_RESOURCE_HANDLE
@@ -1902,6 +1916,16 @@ public class DeviceProfile {
             // in vertical bar layout.
             int paddingTop = Math.max((int) (mInsets.top + cellLayoutPaddingPx.top), 0);
             int paddingBottom = Math.max((int) (mInsets.bottom + cellLayoutPaddingPx.bottom), 0);
+            if (mForceVerticalBar && numShownHotseatIcons > 0) {
+                // Fork: gather the icons in the middle of the side, leaving free space at both
+                // ends like the iPhone Duo dock, instead of spreading them over the full height.
+                int available = mDeviceProperties.getHeightPx() - paddingTop - paddingBottom;
+                int wanted = numShownHotseatIcons * (iconSizePx + Math.max(hotseatBorderSpace,
+                        iconSizePx / 2));
+                int extra = Math.max(0, (available - wanted) / 2);
+                paddingTop += extra;
+                paddingBottom += extra;
+            }
 
             if (isSeascape()) {
                 hotseatBarPadding.set(mInsets.left + getHotseatProfile().getBarEdgePaddingPx(),
@@ -2184,10 +2208,15 @@ public class DeviceProfile {
      * the hotseat is on the bottom row.
      */
     public boolean isVerticalBarLayout() {
-        return mDeviceProperties.isLandscape() && mDeviceProperties.getTransposeLayoutWithOrientation();
+        return mForceVerticalBar
+                || (mDeviceProperties.isLandscape() && mDeviceProperties.getTransposeLayoutWithOrientation());
     }
 
     public boolean isSeascape() {
+        if (mForceVerticalBar) {
+            // Fork: the user picks the side of the vertical dock.
+            return mVerticalBarOnLeft;
+        }
         return mDeviceProperties.getRotationHint() == Surface.ROTATION_270
                 && (isVerticalBarLayout() || inv.isFixedLandscape);
     }

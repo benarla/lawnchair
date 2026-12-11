@@ -862,6 +862,13 @@
     <string name="lawnchair_actions">Actions</string>
     <string name="lawnchair_action_failed">Échec du déclenchement de l\'action</string>
     <string name="please_wait">Veuillez patienter…</string>
+    <string name="vertical_dock_label">Dock vertical sur le côté</string>
+    <string name="vertical_dock_description">Place le dock au bord de l’écran, comme sur l’iPhone Duo. La barre de recherche du dock est masquée dans ce mode.</string>
+    <string name="vertical_dock_off">Désactivé</string>
+    <string name="vertical_dock_folded">Plié uniquement</string>
+    <string name="vertical_dock_unfolded">Déplié uniquement</string>
+    <string name="vertical_dock_always">Plié et déplié</string>
+    <string name="vertical_dock_left_label">Dock à gauche (gaucher)</string>
     <string name="inline_qsb_unfolded_label">Barre de recherche à côté du dock (déplié)</string>
     <string name="inline_qsb_unfolded_description">Place la barre de recherche sur la même ligne que les icônes du dock, comme sur Pixel Fold et Pixel Tablet</string>
     <string name="fallback_blur_label">Flou de secours</string>
