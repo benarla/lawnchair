@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 @SuppressLint("ViewConstructor")
 class WidgetPageView(
     context: Context,
-    private val overlay: WidgetPageOverlay,
+    private val pageOverlay: WidgetPageOverlay,
 ) : FrameLayout(context),
     Insettable {
 
@@ -90,7 +90,7 @@ class WidgetPageView(
                 cornerRadius = dp(28f).toFloat()
                 setColor(ColorUtils.setAlphaComponent(textColor, 40))
             }
-            setOnClickListener { overlay.startAddWidget() }
+            setOnClickListener { pageOverlay.startAddWidget() }
         }
         content.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content.addView(emptyText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -161,7 +161,7 @@ class WidgetPageView(
                 val dy = ev.y - downY
                 if (dx < -touchSlop && abs(dx) > abs(dy) * 1.5f) {
                     closing = true
-                    overlay.onPanelDragStart()
+                    pageOverlay.onPanelDragStart()
                     return true
                 }
             }
@@ -174,11 +174,11 @@ class WidgetPageView(
         if (!closing) return true // swallow touches so they don't reach the workspace
         velocityTracker?.addMovement(ev)
         when (ev.actionMasked) {
-            MotionEvent.ACTION_MOVE -> overlay.onPanelDrag(ev.x - downX)
+            MotionEvent.ACTION_MOVE -> pageOverlay.onPanelDrag(ev.x - downX)
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 velocityTracker?.computeCurrentVelocity(1000)
-                overlay.onPanelDragEnd(velocityTracker?.xVelocity ?: 0f)
+                pageOverlay.onPanelDragEnd(velocityTracker?.xVelocity ?: 0f)
                 velocityTracker?.recycle()
                 velocityTracker = null
                 closing = false
