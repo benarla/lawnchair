@@ -33,6 +33,7 @@ import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
+import com.android.launcher3.dragndrop.DragLayer
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.util.BackPressHandler
 import com.android.systemui.plugins.shared.LauncherOverlayManager
@@ -202,7 +203,9 @@ class WidgetPageOverlay(private val launcher: LawnchairLauncher) :
             ViewGroup.LayoutParams.MATCH_PARENT,
         ).apply { ignoreInsets = true }
         p.visibility = android.view.View.INVISIBLE
-        launcher.dragLayer.addView(p, lp)
+        // Added to the root view, above the DragLayer: the DragLayer slides and fades out with
+        // the overlay progress, which would also hide the page if it were one of its children.
+        launcher.rootView.addView(p, lp)
         panel = p
         rebuildWidgets()
         return p
@@ -246,8 +249,18 @@ class WidgetPageOverlay(private val launcher: LawnchairLauncher) :
             view.visibility = if (p > 0f) android.view.View.VISIBLE else android.view.View.INVISIBLE
             view.translationX = -panelWidth * (1f - p)
         }
-        launcher.workspace.translationX = workspaceShift * p
         callbacks?.onOverlayScrollChanged(p)
+        if (workspaceShift > 0f) {
+            // Unfolded: keep the DragLayer (dock, etc.) in place and opaque, only slide the
+            // workspace so the first app page lands on the right panel.
+            val dragLayer = launcher.dragLayer
+            dragLayer.translationX = 0f
+            dragLayer.getAlphaProperty(DragLayer.ALPHA_INDEX_OVERLAY).value = 1f
+            launcher.workspace.translationX = workspaceShift * p
+        } else {
+            // Folded: the DragLayer slides out to the right and fades (Launcher3 default).
+            launcher.workspace.translationX = 0f
+        }
         launcher.onDragLayerHierarchyChanged()
     }
 

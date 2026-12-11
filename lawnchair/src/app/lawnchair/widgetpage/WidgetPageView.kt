@@ -33,7 +33,6 @@ import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.blur.GlassPainter
 import com.android.launcher3.Insettable
 import com.android.launcher3.R
-import com.android.launcher3.util.Themes
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -48,8 +47,14 @@ class WidgetPageView(
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = (v * density).roundToInt()
 
-    private val textColor = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
-    private val surfaceColor = Themes.getAttrColor(context, android.R.attr.colorBackground)
+    // Explicit Material 3 surface colours: the launcher theme's background is transparent and its
+    // text colour is always light (made for the wallpaper).
+    private val isNight = (
+        resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        ) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private val textColor = if (isNight) Color.WHITE else Color.rgb(0x1C, 0x1B, 0x1F)
+    private val surfaceColor = if (isNight) Color.rgb(0x1C, 0x1B, 0x1F) else Color.rgb(0xF4, 0xEF, 0xF4)
     private val tintPaint = Paint()
     private val bounds = Rect()
     private val bitmapListener = Runnable { invalidate() }
@@ -131,7 +136,7 @@ class WidgetPageView(
         bounds.set(0, 0, width, height)
         // Frosted glass: blurred wallpaper (when available) + translucent surface tint.
         val hasGlass = GlassPainter.drawForView(canvas, this, bounds, 0f)
-        tintPaint.color = ColorUtils.setAlphaComponent(surfaceColor, if (hasGlass) 110 else 235)
+        tintPaint.color = ColorUtils.setAlphaComponent(surfaceColor, if (hasGlass) 150 else 240)
         canvas.drawRect(bounds, tintPaint)
         super.onDraw(canvas)
     }
