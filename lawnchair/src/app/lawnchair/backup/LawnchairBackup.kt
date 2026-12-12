@@ -16,6 +16,7 @@ import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherFiles
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.ModelDbController
@@ -77,11 +78,16 @@ class LawnchairBackup(
                 wallpaperManager.setBitmap(BitmapFactory.decodeStream(it))
             }
         }
+        stagingDir(context).deleteRecursively()
         context.getDatabasePath(LAUNCHER_DB_FILE_NAME).parentFile?.deleteRecursively()
         readZip(handlers)
-        // Written after the zip has been extracted: the backed up preferences file is one of
-        // the restored entries, so writing the grid state first would let it be overwritten.
-        DeviceGridState(info.gridState).writeToPrefs(context, true)
+        // Fork: settings files are only staged here and moved into place at the next start,
+        // before anything opens them (applyStagedRestore). Writing them now would be undone by
+        // this process: SharedPreferences and DataStore keep the old values in memory and
+        // write them back on their next change. The grid state is staged the same way.
+        if (contents.hasFlag(INCLUDE_LAYOUT_AND_SETTINGS)) {
+            File(stagingDir(context), STAGED_GRID_STATE).outputStream().use { info.gridState.writeTo(it) }
+        }
 
         val dbController = ModelDbController(context)
         RestoreDbTask.performRestore(context, dbController)
@@ -117,6 +123,12 @@ class LawnchairBackup(
         const val LAUNCHER_DB_FILE_NAME = "launcher.db"
         const val RESTORED_DB_FILE_NAME = "restored.db"
 
+        // Fork: also back up the widget page layout; settings are staged during restore.
+        private const val WIDGET_PAGE_PREFS_NAME = "lawnchair_widget_page"
+        private const val WIDGET_PAGE_FILE_NAME = "$WIDGET_PAGE_PREFS_NAME.xml"
+        private const val STAGING_DIR = "restore_staging"
+        private const val STAGED_GRID_STATE = "grid_state.pb"
+
         const val INCLUDE_LAYOUT_AND_SETTINGS = 1 shl 0
         const val INCLUDE_WALLPAPER = 1 shl 1
 
@@ -134,11 +146,22 @@ class LawnchairBackup(
         }
 
         fun getFiles(context: Context, forRestore: Boolean): Map<String, File> {
+            if (forRestore) {
+                val staging = stagingDir(context)
+                return mapOf(
+                    LAUNCHER_DB_FILE_NAME to launcherDbFile(context, true),
+                    PREFS_FILE_NAME to File(staging, PREFS_FILE_NAME),
+                    PREFS_DB_FILE_NAME to File(staging, PREFS_DB_FILE_NAME),
+                    PREFS_DATASTORE_FILE_NAME to File(staging, PREFS_DATASTORE_FILE_NAME),
+                    WIDGET_PAGE_FILE_NAME to File(staging, WIDGET_PAGE_FILE_NAME),
+                )
+            }
             return mapOf(
                 LAUNCHER_DB_FILE_NAME to launcherDbFile(context, forRestore),
                 PREFS_FILE_NAME to prefsFile(context),
                 PREFS_DB_FILE_NAME to prefsDbFile(context),
                 PREFS_DATASTORE_FILE_NAME to prefsDataStoreFile(context),
+                WIDGET_PAGE_FILE_NAME to widgetPagePrefsFile(context),
             )
         }
 
@@ -160,6 +183,16 @@ class LawnchairBackup(
                 .setPreviewDarkText(wallpaperSupportsDarkText)
                 .build()
 
+            // Fork: flush pending preference writes and the database WAL so the copied files
+            // are complete (missing apps / settings after a restore otherwise).
+            withContext(Dispatchers.IO) {
+                runCatching { LauncherPrefs.getPrefs(context).edit().commit() }
+                runCatching {
+                    context.getSharedPreferences(WIDGET_PAGE_PREFS_NAME, Context.MODE_PRIVATE).edit().commit()
+                }
+                runCatching { LauncherAppState.getInstance(context).model.modelDbController.checkpointWal() }
+                    .onFailure { android.util.Log.w("LawnchairBackup", "WAL checkpoint failed", it) }
+            }
             val pfd = context.contentResolver.openFileDescriptor(fileUri, "w")!!
             withContext(Dispatchers.IO) {
                 pfd.use {
@@ -202,6 +235,49 @@ class LawnchairBackup(
 
         private fun prefsDbFile(context: Context): File {
             return context.getDatabasePath(PREFS_DB_FILE_NAME)
+        }
+
+        private fun widgetPagePrefsFile(context: Context): File {
+            val dir = context.cacheDir.parent
+            return File(dir, "shared_prefs/$WIDGET_PAGE_FILE_NAME")
+        }
+
+        private fun stagingDir(context: Context): File = File(context.filesDir, STAGING_DIR).apply { mkdirs() }
+
+        /**
+         * Fork: moves the settings extracted by the last restore into place. Called from
+         * Application.attachBaseContext, before any SharedPreferences / DataStore is opened.
+         */
+        @JvmStatic
+        fun applyStagedRestore(context: Context) {
+            val staging = File(context.filesDir, STAGING_DIR)
+            if (!staging.isDirectory) return
+            try {
+                fun move(name: String, target: File) {
+                    val src = File(staging, name)
+                    if (!src.exists()) return
+                    target.parentFile?.mkdirs()
+                    src.copyTo(target, overwrite = true)
+                }
+                move(PREFS_FILE_NAME, prefsFile(context))
+                move(WIDGET_PAGE_FILE_NAME, widgetPagePrefsFile(context))
+                move(PREFS_DATASTORE_FILE_NAME, prefsDataStoreFile(context))
+                move(PREFS_DB_FILE_NAME, prefsDbFile(context))
+                val grid = File(staging, STAGED_GRID_STATE)
+                if (grid.exists()) {
+                    val state = grid.inputStream().use { app.lawnchair.LawnchairProto.GridState.parseFrom(it) }
+                    context.getSharedPreferences(LauncherFiles.SHARED_PREFERENCES_KEY, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString(DeviceGridState.KEY_WORKSPACE_SIZE, state.gridSize)
+                        .putInt(DeviceGridState.KEY_HOTSEAT_COUNT, state.hotseatCount)
+                        .putInt(DeviceGridState.KEY_DEVICE_TYPE, state.deviceType)
+                        .commit()
+                }
+            } catch (t: Throwable) {
+                android.util.Log.e("LawnchairBackup", "Failed to apply staged restore", t)
+            } finally {
+                staging.deleteRecursively()
+            }
         }
 
         private fun prefsDataStoreFile(context: Context): File {

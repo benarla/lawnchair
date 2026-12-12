@@ -28,6 +28,8 @@
     <string name="split_swipe_down_description">Le balayage vers le bas déclenche une action différente sur la moitié gauche et la moitié droite de l’écran d’accueil</string>
     <string name="gesture_swipe_down_left">Balayage vers le bas (moitié gauche)</string>
     <string name="gesture_swipe_down_right">Balayage vers le bas (moitié droite)</string>
+    <string name="widget_page_corner_radius">Page de widgets : arrondi des coins</string>
+    <string name="widget_page_card_background">Page de widgets : carte sous les widgets</string>
     <string name="widget_page_title">Widgets</string>
     <string name="widget_page_empty">Aucun widget pour l’instant. Touchez « Ajouter un widget ».</string>
     <string name="widget_page_add">Ajouter un widget</string>

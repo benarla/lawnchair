@@ -749,6 +749,8 @@
     <string name="split_swipe_down_description">Swiping down on the left and right halves of the home screen trigger different actions</string>
     <string name="gesture_swipe_down_left">Swipe down (left half)</string>
     <string name="gesture_swipe_down_right">Swipe down (right half)</string>
+    <string name="widget_page_corner_radius">Widget page: corner radius</string>
+    <string name="widget_page_card_background">Widget page: card behind widgets</string>
     <string name="widget_page_title">Widgets</string>
     <string name="widget_page_empty">No widgets yet. Tap “Add a widget”.</string>
     <string name="widget_page_add">Add a widget</string>

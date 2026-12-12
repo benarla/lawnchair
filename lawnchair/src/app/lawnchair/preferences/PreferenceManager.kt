@@ -204,6 +204,10 @@ class PreferenceManager @Inject constructor(
     val fallbackBlurTintStrength = IntPref("pref_fallbackBlurTintStrength", 20, recreate)
     val fallbackBlurProgressive = BoolPref("pref_fallbackBlurProgressive", true, recreate)
 
+    // Fork: widget page appearance.
+    val widgetPageCornerRadius = IntPref("pref_widgetPageCornerRadius", 24, recreate)
+    val widgetPageCardBackground = BoolPref("pref_widgetPageCardBackground", true, recreate)
+
     // Fork: use One UI's own blur (SemBlurInfo) when available.
     val nativeSamsungBlur = BoolPref("pref_nativeSamsungBlur", true, recreate)
 

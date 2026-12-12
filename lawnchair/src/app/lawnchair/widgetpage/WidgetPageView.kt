@@ -274,6 +274,8 @@ class WidgetCell(
     val item: WidgetPageItem,
     val hostView: AppWidgetHostView?,
     private val onLongPress: (WidgetCell) -> Unit,
+    cornerRadiusDp: Int = 24,
+    cardColor: Int = Color.TRANSPARENT,
 ) : FrameLayout(context) {
 
     private var longPressed = false
@@ -290,17 +292,24 @@ class WidgetCell(
     )
 
     init {
-        val radius = 24f * resources.displayMetrics.density
-        outlineProvider = object : ViewOutlineProvider() {
+        val radius = cornerRadiusDp * resources.displayMetrics.density
+        val rounded = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
                 outline.setRoundRect(0, 0, view.width, view.height, radius)
             }
         }
+        // Rounded card behind the widget, and the widget itself clipped to the same shape (the
+        // widget view clips itself too: Android 12+ host views install their own outline).
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(if (hostView == null) Color.argb(60, 128, 128, 128) else cardColor)
+        }
+        outlineProvider = rounded
         clipToOutline = true
         if (hostView != null) {
+            hostView.outlineProvider = rounded
+            hostView.clipToOutline = true
             addView(hostView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        } else {
-            setBackgroundColor(Color.argb(60, 128, 128, 128))
         }
     }
 

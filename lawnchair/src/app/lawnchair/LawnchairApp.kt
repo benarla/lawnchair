@@ -70,6 +70,12 @@ class LawnchairApp : LauncherApplication() {
     internal var accessibilityService: LawnchairAccessibilityService? = null
     val isVibrateOnIconAnimation: Boolean by unsafeLazy { getSystemUiBoolean("config_vibrateOnIconAnimation", false) }
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        // Fork: finish a backup restore before any preferences are opened.
+        app.lawnchair.backup.LawnchairBackup.applyStagedRestore(base)
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this

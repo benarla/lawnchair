@@ -235,6 +235,18 @@ public class ModelDbController {
      * Clears a previously set flag corresponding to empty db creation
      */
     @WorkerThread
+    /**
+     * Fork: writes the write-ahead log back into the main database file, so that copying the
+     * .db file (backups) includes every recent change.
+     */
+    public void checkpointWal() {
+        createDbIfNotExist();
+        try (android.database.Cursor c = mOpenHelper.getWritableDatabase()
+                .rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null)) {
+            c.moveToFirst();
+        }
+    }
+
     public void clearEmptyDbFlag() {
         createDbIfNotExists();
         clearFlagEmptyDbCreated();

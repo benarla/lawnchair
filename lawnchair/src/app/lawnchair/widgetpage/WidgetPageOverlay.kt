@@ -309,7 +309,24 @@ class WidgetPageOverlay(private val launcher: LawnchairLauncher) :
         val hostView = runCatching { host.createView(launcher, item.appWidgetId, info) }
             .onFailure { Log.w(TAG, "createView", it) }
             .getOrNull()
-        return WidgetCell(launcher, item, hostView) { cell -> showItemMenu(cell) }
+        val prefs = PreferenceManager.getInstance(launcher)
+        val night = (
+            launcher.resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            ) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val card = if (prefs.widgetPageCardBackground.get()) {
+            if (night) android.graphics.Color.argb(70, 255, 255, 255) else android.graphics.Color.argb(110, 255, 255, 255)
+        } else {
+            android.graphics.Color.TRANSPARENT
+        }
+        return WidgetCell(
+            launcher,
+            item,
+            hostView,
+            onLongPress = { cell -> showItemMenu(cell) },
+            cornerRadiusDp = prefs.widgetPageCornerRadius.get(),
+            cardColor = card,
+        )
     }
 
     /** Lists installed widgets, then binds / configures the chosen one. */

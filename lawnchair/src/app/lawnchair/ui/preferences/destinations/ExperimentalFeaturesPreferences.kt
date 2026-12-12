@@ -198,6 +198,19 @@ fun ExperimentalFeaturesPreferences(
                 }
             }
 
+            // Fork: widget page appearance.
+            SliderPreference(
+                label = stringResource(id = R.string.widget_page_corner_radius),
+                adapter = prefs.widgetPageCornerRadius.getAdapter(),
+                valueRange = 0..48,
+                step = 2,
+                showUnit = "dp",
+            )
+            SwitchPreference(
+                adapter = prefs.widgetPageCardBackground.getAdapter(),
+                label = stringResource(id = R.string.widget_page_card_background),
+            )
+
             // Fork: keep drawer / page / open folder when folding or unfolding.
             SwitchPreference(
                 adapter = prefs.foldContinuity.getAdapter(),
