@@ -240,11 +240,17 @@ public class ModelDbController {
      * .db file (backups) includes every recent change.
      */
     public void checkpointWal() {
-        createDbIfNotExist();
+        createDbIfNotExists();
         try (android.database.Cursor c = mOpenHelper.getWritableDatabase()
                 .rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null)) {
             c.moveToFirst();
         }
+    }
+
+    /** Fork: name of the database file actually in use (may differ from the grid's default). */
+    public String getDbFileName() {
+        createDbIfNotExists();
+        return mOpenHelper.getDatabaseName();
     }
 
     public void clearEmptyDbFlag() {

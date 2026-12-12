@@ -224,7 +224,14 @@ class LawnchairBackup(
         }
 
         private fun launcherDbFile(context: Context, forRestore: Boolean): File {
-            val dbName = if (forRestore) RESTORED_DB_FILE_NAME else LauncherAppState.getIDP(context).dbFile
+            // Fork: back up the database actually in use (the DB_FILE preference can point to
+            // another file than the grid's default name).
+            val dbName = if (forRestore) {
+                RESTORED_DB_FILE_NAME
+            } else {
+                runCatching { LauncherAppState.getInstance(context).model.modelDbController.dbFileName }
+                    .getOrNull()?.takeIf { it.isNotEmpty() } ?: LauncherAppState.getIDP(context).dbFile
+            }
             return context.getDatabasePath(dbName)
         }
 
