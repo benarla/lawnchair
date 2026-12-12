@@ -31,6 +31,7 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.blur.GlassPainter
+import app.lawnchair.blur.SamsungNativeBlur
 import com.android.launcher3.Insettable
 import com.android.launcher3.R
 import kotlin.math.abs
@@ -122,9 +123,23 @@ class WidgetPageView(
         )
     }
 
+    // Fork: One UI's native window blur as the page background when available.
+    private var nativeBlurApplied = false
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         FallbackBlur.addBitmapListener(bitmapListener)
+        if (SamsungNativeBlur.isEnabled(context)) {
+            post {
+                nativeBlurApplied = SamsungNativeBlur.apply(
+                    this,
+                    FallbackBlur.radiusPx(context),
+                    ColorUtils.setAlphaComponent(surfaceColor, 150),
+                    0f,
+                )
+                invalidate()
+            }
+        }
     }
 
     override fun onDetachedFromWindow() {
@@ -133,6 +148,11 @@ class WidgetPageView(
     }
 
     override fun onDraw(canvas: Canvas) {
+        if (nativeBlurApplied) {
+            // The native blur drawable (background) already draws the blur and the tint.
+            super.onDraw(canvas)
+            return
+        }
         bounds.set(0, 0, width, height)
         // Frosted glass: blurred wallpaper (when available) + translucent surface tint.
         val hasGlass = GlassPainter.drawForView(canvas, this, bounds, 0f)

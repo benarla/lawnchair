@@ -43,6 +43,8 @@
     <string name="fallback_blur_dock_description">Nécessite d’activer le fond du dock. Baissez son opacité pour voir le flou.</string>
     <string name="fallback_blur_folders_label">Flouter le fond des dossiers</string>
     <string name="fallback_blur_search_label">Flouter le fond de la barre de recherche</string>
+    <string name="native_samsung_blur_label">Flou natif Samsung (One UI)</string>
+    <string name="native_samsung_blur_description">Utilise le flou en direct de One UI pour le tiroir et la page de widgets : fonctionne avec les fonds animés, sans accès au fond d’écran. Le dock, les dossiers et la barre de recherche gardent le flou de secours.</string>
     <string name="fallback_blur_progressive_label">Flou progressif</string>
     <string name="fallback_blur_progressive_description">L’intensité du flou augmente pendant l’ouverture du tiroir</string>
     <string name="fallback_blur_tint_label">Verre teinté (Material You)</string>

@@ -13,6 +13,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.ViewDebug;
 import android.view.WindowInsets;
 
@@ -88,6 +89,52 @@ public class LauncherRootView extends InsettableFrameLayout {
         }
         mFallbackBlurEnabled = FallbackBlur.isEnabled(context)
                 && !pref.getEnableWallpaperBlur().get();
+        mUseNativeBlur = mFallbackBlurEnabled
+                && app.lawnchair.blur.SamsungNativeBlur.isEnabled(context);
+        if (mUseNativeBlur) {
+            mNativeBlurMaxRadius = FallbackBlur.radiusPx(context);
+            mNativeBlurTint = FallbackBlur.tintColor(context);
+        }
+    }
+
+    // Fork: One UI's own window blur (SemBlurInfo) on a full-screen view behind the launcher
+    // content, used instead of the pre-blurred wallpaper bitmap when available.
+    private boolean mUseNativeBlur;
+    private View mNativeBlurView;
+    private int mNativeBlurShown = -1;
+    private int mNativeBlurMaxRadius;
+    private int mNativeBlurTint;
+
+    @Override
+    protected void onFinishInflate() {
+        super.onFinishInflate();
+        if (mUseNativeBlur) {
+            mNativeBlurView = new View(getContext());
+            InsettableFrameLayout.LayoutParams lp = new InsettableFrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+            lp.ignoreInsets = true;
+            addView(mNativeBlurView, 0, lp);
+        }
+    }
+
+    private void updateNativeBlur(float progress) {
+        if (mNativeBlurView == null) {
+            return;
+        }
+        int radius = app.lawnchair.blur.SamsungNativeBlur.step(
+                Math.round(progress * mNativeBlurMaxRadius));
+        if (radius == mNativeBlurShown) {
+            return;
+        }
+        mNativeBlurShown = radius;
+        if (radius == 0) {
+            app.lawnchair.blur.SamsungNativeBlur.clear(mNativeBlurView);
+        } else if (!app.lawnchair.blur.SamsungNativeBlur.apply(
+                mNativeBlurView, radius, mNativeBlurTint, 0f)) {
+            // One UI refused it: fall back to the blurred wallpaper bitmap.
+            mUseNativeBlur = false;
+            invalidate();
+        }
     }
 
     /**
@@ -100,6 +147,10 @@ public class LauncherRootView extends InsettableFrameLayout {
             return;
         }
         mFallbackBlurProgress = progress;
+        if (mUseNativeBlur) {
+            updateNativeBlur(progress);
+            return;
+        }
         invalidate();
     }
 
@@ -146,6 +197,9 @@ public class LauncherRootView extends InsettableFrameLayout {
      * levels around the current progress are cross-faded so the blur radius really grows.
      */
     private void drawFallbackBlur(Canvas canvas) {
+        if (mUseNativeBlur) {
+            return;
+        }
         Bitmap[] levels = mFallbackBlurLevels;
         float p = mFallbackBlurProgress;
         if (levels == null || levels.length == 0 || p <= 0f) {

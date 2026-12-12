@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.blur.FallbackBlur
+import app.lawnchair.blur.SamsungNativeBlur
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
@@ -112,6 +113,15 @@ fun ExperimentalFeaturesPreferences(
                 LifecycleResumeEffect(Unit) {
                     fallbackStatus = FallbackBlur.wallpaperStatus
                     onPauseOrDispose { }
+                }
+                if (SamsungNativeBlur.isAvailable(context)) {
+                    ExpandAndShrink(visible = enableFallbackBlur.state.value) {
+                        SwitchPreference(
+                            adapter = prefs.nativeSamsungBlur.getAdapter(),
+                            label = stringResource(id = R.string.native_samsung_blur_label),
+                            description = stringResource(id = R.string.native_samsung_blur_description),
+                        )
+                    }
                 }
                 ExpandAndShrink(visible = enableFallbackBlur.state.value) {
                     SwitchPreference(

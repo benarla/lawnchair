@@ -763,6 +763,8 @@
     <string name="fallback_blur_dock_description">Requires the dock background to be enabled. Lower its opacity to see the blur.</string>
     <string name="fallback_blur_folders_label">Blur folder background</string>
     <string name="fallback_blur_search_label">Blur search bar background</string>
+    <string name="native_samsung_blur_label">Native Samsung blur (One UI)</string>
+    <string name="native_samsung_blur_description">Uses One UI’s own live blur for the app drawer and widget page: works with live wallpapers and needs no wallpaper access. The dock, folders and search bar keep the fallback blur.</string>
     <string name="fallback_blur_progressive_label">Progressive blur</string>
     <string name="fallback_blur_progressive_description">The blur strength grows while the app drawer opens</string>
     <string name="fallback_blur_tint_label">Tinted glass (Material You)</string>
