@@ -269,7 +269,7 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
                 setCurrentIconVisible(false)
             }
 
-            if (icon != null) {
+            if (icon != null && icon.isAttachedToWindow) {
                 getLocationBoundsForView(mLauncher, icon, false, mTmpPosition, mIconBounds)
                 if (mTmpPosition != mIconPosition) {
                     mIconPosition.set(mTmpPosition)
@@ -305,13 +305,16 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
     }
 
     private fun updateSurfaceViewLayout() {
-        post {
-            val lp = mSurfaceView.layoutParams as LayoutParams
-            lp.width = mIconPosition.width().roundToInt()
-            lp.height = mIconPosition.height().roundToInt()
-            lp.leftMargin = mIconPosition.left.roundToInt()
-            lp.topMargin = mIconPosition.top.roundToInt()
-        }
+        // Apply the new icon bounds right away and request a layout pass. Previously the
+        // margins were changed in a posted runnable without requesting layout, so the
+        // recycled surface stayed where the previously closed app's icon was until something
+        // else happened to trigger a layout.
+        val lp = mSurfaceView.layoutParams as LayoutParams
+        lp.width = mIconPosition.width().roundToInt()
+        lp.height = mIconPosition.height().roundToInt()
+        lp.leftMargin = mIconPosition.left.roundToInt()
+        lp.topMargin = mIconPosition.top.roundToInt()
+        mSurfaceView.layoutParams = lp
     }
 
     private fun drawIconOnBitmap() {
