@@ -378,14 +378,16 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
 
     private fun drawOnSurface() {
         val surfaceHolder = mSurfaceView.holder
-        if (!surfaceHolder.surface.isValid || mIconBitmap == null) return
+        // One UI motion: the surface stays fully transparent. One UI does not fly the window
+        // into it, and the real icon (kept visible) does the landing animation instead.
+        if (!surfaceHolder.surface.isValid || (mIconBitmap == null && !mOneUiMotion)) return
 
         synchronized(this) {
             val c = surfaceHolder.lockHardwareCanvas()
             if (c != null) {
                 try {
                     c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-                    c.drawBitmap(mIconBitmap!!, 0f, 0f, null)
+                    if (!mOneUiMotion) c.drawBitmap(mIconBitmap!!, 0f, 0f, null)
                 } finally {
                     surfaceHolder.unlockCanvasAndPost(c)
                 }
@@ -394,6 +396,8 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
     }
 
     private fun setCurrentIconVisible(isVisible: Boolean) {
+        // One UI motion never hides the real icon: it animates it instead.
+        if (!isVisible && mOneUiMotion) return
         if (mIcon != null) {
             setPropertiesVisible(mIcon, isVisible)
         }
@@ -415,11 +419,15 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
             view.mOneUiMotion = oneUiMotion
 
             if (oneUiMotion) {
-                // One UI style: the window shrinks into the icon while the home content
-                // zooms in with One UI easing; no spring, overlay or extra depth pass.
+                // One UI style: the contract is still answered (with a transparent surface),
+                // and the closed app's icon pops back with a bounce while the home settles.
                 view.removeViewImmediate()
                 launcher.dragLayer.addView(view)
-                OneUiMotion.createHomeReveal(launcher, launcher.getSingleFrameMs().toLong()).start()
+                OneUiMotion.createHomeReveal(
+                    launcher,
+                    launcher.getSingleFrameMs().toLong(),
+                    view.getIcon(),
+                ).start()
                 return
             }
 
