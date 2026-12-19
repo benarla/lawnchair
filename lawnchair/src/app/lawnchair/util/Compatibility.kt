@@ -9,6 +9,8 @@ private const val TAG = "Compatibility"
 
 val isOnePlusStock = checkOnePlusStock()
 
+val isSamsungStock = checkSamsungStock()
+
 val isGestureNavContractCompatible = checkGestureNavContract()
 
 val isNothingOs = checkNothingStock()

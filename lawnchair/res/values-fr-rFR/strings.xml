@@ -896,6 +896,8 @@
     <string name="fallback_blur_tint_label">Verre teinté (Material You)</string>
     <string name="fallback_blur_tint_description">Teinte le flou avec la couleur d’accent du thème</string>
     <string name="fallback_blur_tint_strength">Intensité de la teinte</string>
+    <string name="one_ui_motion_label">Animations façon One UI</string>
+    <string name="one_ui_motion_description">Retour à l’accueil plus fluide, comme One UI Home : l’appli se réduit dans son icône et l’écran d’accueil apparaît avec le rythme de One UI.</string>
     <string name="fold_continuity_label">Garder l’état au pliage/dépliage</string>
     <string name="fold_continuity_description">Le tiroir, la page en cours et le dossier ouvert restent affichés</string>
     <string name="fallback_blur_status_label">État du flou du fond d’écran</string>

@@ -32,6 +32,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairApp.Companion.showQuickstepWarningIfNecessary
+import app.lawnchair.animation.OneUiMotion
 import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
@@ -159,6 +160,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     private lateinit var colorScheme: ColorScheme
     private var hasBackGesture = false
+    private var pendingOneUiReveal = false
 
     val gestureController by unsafeLazy { GestureController(this) }
 
@@ -350,7 +352,8 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun handleGestureContract(intent: Intent) {
-        if (!LawnchairApp.isRecentsEnabled && prefs.enableGnc.get()) {
+        val oneUi = OneUiMotion.isEnabled(this)
+        if (!LawnchairApp.isRecentsEnabled && (prefs.enableGnc.get() || oneUi)) {
             val gnc = GestureNavContract.fromIntent(intent)
             if (gnc != null) {
                 AbstractFloatingView.closeOpenViews(
@@ -358,7 +361,8 @@ class LawnchairLauncher : QuickstepLauncher() {
                     false,
                     AbstractFloatingView.TYPE_ICON_SURFACE,
                 )
-                LawnchairFloatingSurfaceView.show(this, gnc)
+                pendingOneUiReveal = false
+                LawnchairFloatingSurfaceView.show(this, gnc, oneUi)
             }
         }
     }
@@ -487,8 +491,20 @@ class LawnchairLauncher : QuickstepLauncher() {
         return ActivityOptionsWrapper(options, callback)
     }
 
+    override fun onStop() {
+        super.onStop()
+        // One UI motion: remember that we left for an app, so the return home is animated.
+        pendingOneUiReveal = OneUiMotion.isEnabled(this) && OneUiMotion.leftForApp(this)
+    }
+
     override fun onResume() {
         super.onResume()
+        if (pendingOneUiReveal) {
+            pendingOneUiReveal = false
+            if (AbstractFloatingView.getOpenView<AbstractFloatingView>(this, AbstractFloatingView.TYPE_ICON_SURFACE) == null) {
+                OneUiMotion.playHomeReveal(this)
+            }
+        }
         restartIfPending()
         refreshPredictionContainersFromModel()
 

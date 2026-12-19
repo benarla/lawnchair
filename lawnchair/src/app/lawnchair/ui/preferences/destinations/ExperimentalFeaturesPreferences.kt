@@ -30,6 +30,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.util.FileAccessManager
 import app.lawnchair.util.FileAccessState
 import app.lawnchair.util.isGestureNavContractCompatible
+import app.lawnchair.util.isSamsungStock
 import app.lawnchair.util.requestManageAllFilesAccessPermission
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
@@ -217,6 +218,15 @@ fun ExperimentalFeaturesPreferences(
                 label = stringResource(id = R.string.fold_continuity_label),
                 description = stringResource(id = R.string.fold_continuity_description),
             )
+
+            // Fork: One UI-like home-return animation (Samsung only).
+            if (isSamsungStock) {
+                SwitchPreference(
+                    adapter = prefs.oneUiMotion.getAdapter(),
+                    label = stringResource(id = R.string.one_ui_motion_label),
+                    description = stringResource(id = R.string.one_ui_motion_description),
+                )
+            }
 
             SwitchPreference(
                 checked = hasPermission && enableWallpaperBlur.state.value,

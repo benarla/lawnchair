@@ -26,6 +26,7 @@ import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.animation.OneUiMotion
 import app.lawnchair.launcher
 import com.android.app.animation.Interpolators
 import com.android.launcher3.AbstractFloatingView
@@ -67,6 +68,7 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
     private var mIcon: View? = null
     private var mIconBitmap: Bitmap? = null
     private var mContract: GestureNavContract? = null
+    private var mOneUiMotion = false
 
     init {
         mSurfaceView.setLayerType(LAYER_TYPE_HARDWARE, null)
@@ -297,7 +299,7 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
                 if (mIcon == null) return@post
                 drawIconOnBitmap()
                 drawOnSurface()
-                bouncyIcon()
+                if (!mOneUiMotion) bouncyIcon()
             }
         }
     }
@@ -398,7 +400,7 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
         /**
          * Shows the surfaceView for the provided contract
          */
-        fun show(launcher: LawnchairLauncher, contract: GestureNavContract?) {
+        fun show(launcher: LawnchairLauncher, contract: GestureNavContract?, oneUiMotion: Boolean = false) {
             val view: LawnchairFloatingSurfaceView =
                 launcher.viewCache.getView(
                     R.layout.floating_surface_view,
@@ -407,6 +409,16 @@ class LawnchairFloatingSurfaceView @JvmOverloads constructor(
                 )
             view.mContract = contract
             view.mIsOpen = true
+            view.mOneUiMotion = oneUiMotion
+
+            if (oneUiMotion) {
+                // One UI style: the window shrinks into the icon while the home content
+                // zooms in with One UI easing; no spring, overlay or extra depth pass.
+                view.removeViewImmediate()
+                launcher.dragLayer.addView(view)
+                OneUiMotion.createHomeReveal(launcher, launcher.getSingleFrameMs().toLong()).start()
+                return
+            }
 
             val anim = AnimatorSet()
             val startDelay = launcher.getSingleFrameMs()
