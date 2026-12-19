@@ -28,8 +28,8 @@ import kotlin.math.sqrt
  * it shrinks the window under the finger and fades it out. So the launcher makes the landing
  * itself:
  *  - the home content settles in with a soft spring (small zoom, quick fade),
- *  - the icon of the app being closed pops back from small to full size with a visible bounce,
- *    as if the app had just dropped back into it.
+ *  - the icon of the app being closed appears enlarged and eases down to its normal size,
+ *    as if the app were shrinking back into it (it never goes below its normal size).
  * The real icon stays visible the whole time (no stand-in surface drawn over it), so its size
  * never jumps.
  */
@@ -46,12 +46,12 @@ object OneUiMotion {
     private const val HOME_ALPHA_DURATION = 200L
     private val HOME_SPRING = SpringInterpolator(dampingRatio = 0.8f, frequency = 8f)
 
-    // Icon of the closed app: bouncy pop (peaks around 106 %, then settles).
-    private const val ICON_SCALE_FROM = 0.5f
+    // Icon of the closed app: appears enlarged and eases down to its normal size.
+    // The easing is monotonic, so the icon never gets smaller than its normal size.
+    private const val ICON_SCALE_FROM = 1.25f
     private const val ICON_DELAY = 90L
-    private const val ICON_SCALE_DURATION = 560L
+    private const val ICON_SCALE_DURATION = 450L
     private const val ICON_ALPHA_DURATION = 110L
-    private val ICON_SPRING = SpringInterpolator(dampingRatio = 0.55f, frequency = 11.3f)
 
     private var running: AnimatorSet? = null
 
@@ -69,7 +69,7 @@ object OneUiMotion {
 
     /**
      * Builds the return-home animation. [targetIcon] is the icon of the app being closed, when
-     * known; it gets the bouncy pop. Every animated view is restored when the animation ends
+     * known; it appears enlarged and eases down to its normal size. Every animated view is restored when the animation ends
      * or is cancelled.
      */
     @JvmStatic
@@ -107,7 +107,7 @@ object OneUiMotion {
             val scaleY = ObjectAnimator.ofFloat(icon, View.SCALE_Y, ICON_SCALE_FROM, 1f)
             for (anim in listOf(scaleX, scaleY)) {
                 anim.duration = ICON_SCALE_DURATION
-                anim.interpolator = ICON_SPRING
+                anim.interpolator = EASE
                 anim.startDelay = ICON_DELAY
                 set.play(anim)
             }
