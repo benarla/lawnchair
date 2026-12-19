@@ -114,7 +114,7 @@ object OneUiMotion {
             set.play(
                 ObjectAnimator.ofFloat(icon, View.ALPHA, 0f, iconAlpha).apply {
                     duration = ICON_ALPHA_DURATION
-                    startDelay = ICON_DELAY
+                    this.startDelay = ICON_DELAY
                     interpolator = EASE
                 },
             )
