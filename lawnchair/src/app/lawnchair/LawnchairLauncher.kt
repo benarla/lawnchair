@@ -493,8 +493,20 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onStop() {
         super.onStop()
+        // One UI motion: the launched app now covers the launcher, put the home content back.
+        OneUiMotion.restoreAfterLaunch()
         // One UI motion: remember that we left for an app, so the return home is animated.
         pendingOneUiReveal = OneUiMotion.isEnabled(this) && OneUiMotion.leftForApp(this)
+    }
+
+    override fun startActivitySafely(v: View?, intent: Intent, item: ItemInfo?): RunnableList? {
+        // Deferred launches call back into this method once resumed: only animate then.
+        val resumed = hasBeenResumed()
+        val result = super.startActivitySafely(v, intent, item)
+        if (resumed && result != null && OneUiMotion.isEnabled(this)) {
+            OneUiMotion.playAppLaunch(this, v)
+        }
+        return result
     }
 
     override fun onResume() {

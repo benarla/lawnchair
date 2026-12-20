@@ -53,7 +53,18 @@ object OneUiMotion {
     private const val ICON_SCALE_DURATION = 380L
     private const val ICON_ALPHA_DURATION = 100L
 
+    // App launch: if the launcher is still in front this long after the launch animation
+    // (launch failed, app opened in a pop-up...), the home content is brought back.
+    private const val LAUNCH_FALLBACK_DELAY = 1200L
+
+    const val SPEED_MIN = 50
+    const val SPEED_MAX = 200
+
     private var running: AnimatorSet? = null
+
+    /** Puts the home content back after an app launch animation; null when nothing pending. */
+    private var launchRestore: (() -> Unit)? = null
+    private var launchFallback: Runnable? = null
 
     @JvmStatic
     fun isEnabled(context: Context): Boolean = isSamsungStock &&
@@ -67,9 +78,15 @@ object OneUiMotion {
         return pm.isInteractive
     }
 
+    /** Speed multiplier from the settings slider (50 % to 200 %, 100 % = default speed). */
+    private fun speed(context: Context): Float = PreferenceManager.getInstance(context).oneUiMotionSpeed.get().coerceIn(SPEED_MIN, SPEED_MAX) / 100f
+
+    /** Speed captured when an animation is built, used by [animator]. */
+    private var currentSpeed = 1f
+
     private fun animator(view: View, property: Property<View, Float>, from: Float, to: Float, duration: Long, delay: Long = 0L) = ObjectAnimator.ofFloat(view, property, from, to).also {
-        it.duration = duration
-        it.startDelay = delay
+        it.duration = (duration / currentSpeed).toLong()
+        it.startDelay = (delay / currentSpeed).toLong()
         it.interpolator = EASE
     }
 
@@ -85,6 +102,8 @@ object OneUiMotion {
         targetIcon: View? = null,
     ): AnimatorSet {
         running?.cancel()
+        restoreAfterLaunch()
+        currentSpeed = speed(launcher)
         val set = AnimatorSet()
         val restores = ArrayList<() -> Unit>()
         val layered = ArrayList<View>()
@@ -173,6 +192,125 @@ object OneUiMotion {
         launcher.stateManager.addStateListener(stateListener)
         running = set
         return set
+    }
+
+    /**
+     * App launch from the home screen: the return-home motion played the other way. Pages zoom
+     * out slightly and fade, the dock slides out towards its edge and fades, the tapped icon
+     * grows and fades. The content stays like that while the app opens, and is put back when
+     * the launcher stops (invisible to the user) or, if the launcher is still in front after a
+     * short delay, with the return-home motion.
+     */
+    @JvmStatic
+    fun playAppLaunch(launcher: LawnchairLauncher, launchedFrom: View?) {
+        if (!launcher.isInState(LauncherState.NORMAL)) return
+        running?.cancel()
+        restoreAfterLaunch()
+        currentSpeed = speed(launcher)
+
+        val set = AnimatorSet()
+        val restores = ArrayList<() -> Unit>()
+        val layered = ArrayList<View>()
+
+        val pages = ArrayList<View>()
+        launcher.workspace.forEachVisiblePage { page -> pages.add((page as CellLayout).shortcutsAndWidgets) }
+        for (view in pages) {
+            val baseScale = view.scaleX
+            val baseAlpha = view.alpha
+            layered.add(view)
+            set.play(animator(view, LauncherAnimUtils.SCALE_PROPERTY, baseScale, baseScale * PAGE_SCALE_FROM, PAGE_DURATION))
+            set.play(animator(view, View.ALPHA, baseAlpha, baseAlpha * PAGE_ALPHA_FROM, PAGE_ALPHA_DURATION))
+            restores.add {
+                LauncherAnimUtils.SCALE_PROPERTY.set(view, baseScale)
+                view.alpha = baseAlpha
+            }
+        }
+
+        val dock: View = launcher.hotseat
+        val dp = launcher.deviceProfile
+        val offset = DOCK_OFFSET_DP * launcher.resources.displayMetrics.density
+        val dockAlpha = dock.alpha
+        layered.add(dock)
+        if (dp.isVerticalBarLayout) {
+            val baseX = dock.translationX
+            val to = if (dp.isSeascape) baseX - offset else baseX + offset
+            set.play(animator(dock, View.TRANSLATION_X, baseX, to, DOCK_DURATION))
+            restores.add { dock.translationX = baseX }
+        } else {
+            val baseY = dock.translationY
+            set.play(animator(dock, View.TRANSLATION_Y, baseY, baseY + offset, DOCK_DURATION))
+            restores.add { dock.translationY = baseY }
+        }
+        set.play(animator(dock, View.ALPHA, dockAlpha, 0f, DOCK_ALPHA_DURATION))
+        restores.add { dock.alpha = dockAlpha }
+
+        val icon = launchedFrom?.takeIf { it.isAttachedToWindow }
+        if (icon != null) {
+            val baseScaleX = icon.scaleX
+            val baseScaleY = icon.scaleY
+            val iconAlpha = icon.alpha
+            set.play(animator(icon, View.SCALE_X, baseScaleX, baseScaleX * ICON_SCALE_FROM, ICON_SCALE_DURATION))
+            set.play(animator(icon, View.SCALE_Y, baseScaleY, baseScaleY * ICON_SCALE_FROM, ICON_SCALE_DURATION))
+            set.play(animator(icon, View.ALPHA, iconAlpha, 0f, ICON_SCALE_DURATION))
+            restores.add {
+                icon.scaleX = baseScaleX
+                icon.scaleY = baseScaleY
+                icon.alpha = iconAlpha
+            }
+        }
+
+        val stateListener = object : StateManager.StateListener<LauncherState> {
+            override fun onStateTransitionStart(toState: LauncherState) {
+                if (toState != LauncherState.NORMAL) restoreAfterLaunch()
+            }
+        }
+        launchRestore = {
+            launcher.stateManager.removeStateListener(stateListener)
+            launchFallback?.let { launcher.workspace.removeCallbacks(it) }
+            launchFallback = null
+            if (running === set) running = null
+            set.cancel()
+            for (r in restores) r()
+            for (view in layered) view.setLayerType(View.LAYER_TYPE_NONE, null)
+            launcher.resumeExpensiveViewUpdates()
+        }
+
+        set.addListener(
+            object : AnimatorListenerAdapter() {
+                private var cancelled = false
+
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (running === set) running = null
+                    if (cancelled || launchRestore == null) return
+                    val fallback = Runnable {
+                        launchFallback = null
+                        if (launchRestore != null && launcher.hasBeenResumed()) {
+                            // createHomeReveal puts the content back first, then animates it in.
+                            createHomeReveal(launcher).start()
+                        }
+                    }
+                    launchFallback = fallback
+                    launcher.workspace.postDelayed(fallback, LAUNCH_FALLBACK_DELAY)
+                }
+            },
+        )
+        for (view in layered) view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        launcher.pauseExpensiveViewUpdates()
+        launcher.stateManager.addStateListener(stateListener)
+        running = set
+        set.start()
+    }
+
+    /** Puts the home content back if an app launch animation left it hidden. */
+    @JvmStatic
+    fun restoreAfterLaunch() {
+        val restore = launchRestore ?: return
+        launchRestore = null
+        restore()
     }
 
     /** Plays the reveal when coming back home without a gesture-nav contract. */

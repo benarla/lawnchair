@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.animation.FolderAnimationSpeed
+import app.lawnchair.animation.OneUiMotion
 import app.lawnchair.blur.FallbackBlur
 import app.lawnchair.blur.SamsungNativeBlur
 import app.lawnchair.preferences.getAdapter
@@ -221,11 +222,21 @@ fun ExperimentalFeaturesPreferences(
 
             // Fork: One UI-like home-return animation (Samsung only).
             if (isSamsungStock) {
+                val oneUiMotion = prefs.oneUiMotion.getAdapter()
                 SwitchPreference(
-                    adapter = prefs.oneUiMotion.getAdapter(),
+                    adapter = oneUiMotion,
                     label = stringResource(id = R.string.one_ui_motion_label),
                     description = stringResource(id = R.string.one_ui_motion_description),
                 )
+                ExpandAndShrink(visible = oneUiMotion.state.value) {
+                    SliderPreference(
+                        label = stringResource(id = R.string.one_ui_motion_speed_label),
+                        adapter = prefs.oneUiMotionSpeed.getAdapter(),
+                        valueRange = OneUiMotion.SPEED_MIN..OneUiMotion.SPEED_MAX,
+                        step = 10,
+                        showUnit = "%",
+                    )
+                }
             }
 
             SwitchPreference(

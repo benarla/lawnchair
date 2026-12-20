@@ -211,6 +211,7 @@ class PreferenceManager @Inject constructor(
     // Fork: use One UI's own blur (SemBlurInfo) when available.
     val nativeSamsungBlur = BoolPref("pref_nativeSamsungBlur", true, recreate)
     val oneUiMotion = BoolPref("pref_oneUiMotion", true)
+    val oneUiMotionSpeed = IntPref("pref_oneUiMotionSpeed", 100)
 
     // Fork: keep drawer / page / open folder when folding or unfolding.
     val foldContinuity = BoolPref("pref_foldContinuity", true)
