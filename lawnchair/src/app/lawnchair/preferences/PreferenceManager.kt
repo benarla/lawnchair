@@ -212,6 +212,7 @@ class PreferenceManager @Inject constructor(
     val nativeSamsungBlur = BoolPref("pref_nativeSamsungBlur", true, recreate)
     val oneUiMotion = BoolPref("pref_oneUiMotion", true)
     val oneUiMotionSpeed = IntPref("pref_oneUiMotionSpeed", 100)
+    val oneUiUnlockMotion = BoolPref("pref_oneUiUnlockMotion", true)
 
     // Fork: keep drawer / page / open folder when folding or unfolding.
     val foldContinuity = BoolPref("pref_foldContinuity", true)

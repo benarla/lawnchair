@@ -1,5 +1,6 @@
 package app.lawnchair.ui.preferences.destinations
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -229,13 +230,20 @@ fun ExperimentalFeaturesPreferences(
                     description = stringResource(id = R.string.one_ui_motion_description),
                 )
                 ExpandAndShrink(visible = oneUiMotion.state.value) {
-                    SliderPreference(
-                        label = stringResource(id = R.string.one_ui_motion_speed_label),
-                        adapter = prefs.oneUiMotionSpeed.getAdapter(),
-                        valueRange = OneUiMotion.SPEED_MIN..OneUiMotion.SPEED_MAX,
-                        step = 10,
-                        showUnit = "%",
-                    )
+                    Column {
+                        SliderPreference(
+                            label = stringResource(id = R.string.one_ui_motion_speed_label),
+                            adapter = prefs.oneUiMotionSpeed.getAdapter(),
+                            valueRange = OneUiMotion.SPEED_MIN..OneUiMotion.SPEED_MAX,
+                            step = 10,
+                            showUnit = "%",
+                        )
+                        SwitchPreference(
+                            adapter = prefs.oneUiUnlockMotion.getAdapter(),
+                            label = stringResource(id = R.string.one_ui_unlock_motion_label),
+                            description = stringResource(id = R.string.one_ui_unlock_motion_description),
+                        )
+                    }
                 }
             }
 

@@ -18,8 +18,11 @@ package app.lawnchair
 
 import android.animation.AnimatorSet
 import android.app.ActivityOptions
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -28,6 +31,7 @@ import android.view.Display
 import android.view.View
 import android.view.ViewTreeObserver
 import android.window.SplashScreen
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
@@ -162,11 +166,25 @@ class LawnchairLauncher : QuickstepLauncher() {
     private var hasBackGesture = false
     private var pendingOneUiReveal = false
 
+    // One UI motion: the launcher was hidden by the lock screen, animate home once unlocked.
+    private var pendingUnlockReveal = false
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (pendingUnlockReveal && hasBeenResumed()) playUnlockReveal()
+        }
+    }
+
     val gestureController by unsafeLazy { GestureController(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         layoutInflater.factory2 = LawnchairLayoutFactory(this)
         super.onCreate(savedInstanceState)
+        ContextCompat.registerReceiver(
+            this,
+            unlockReceiver,
+            IntentFilter(Intent.ACTION_USER_PRESENT),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
 
         prefs.launcherTheme.subscribeChanges(this, ::updateTheme)
         prefs.feedProvider.subscribeChanges(this) {
@@ -362,6 +380,7 @@ class LawnchairLauncher : QuickstepLauncher() {
                     AbstractFloatingView.TYPE_ICON_SURFACE,
                 )
                 pendingOneUiReveal = false
+                pendingUnlockReveal = false
                 LawnchairFloatingSurfaceView.show(this, gnc, oneUi)
             }
         }
@@ -495,8 +514,18 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onStop()
         // One UI motion: the launched app now covers the launcher, put the home content back.
         OneUiMotion.restoreAfterLaunch()
-        // One UI motion: remember that we left for an app, so the return home is animated.
-        pendingOneUiReveal = OneUiMotion.isEnabled(this) && OneUiMotion.leftForApp(this)
+        // One UI motion: remember why we were hidden, so coming back home is animated.
+        // Screen still on = we left for an app; screen off = the lock screen took over.
+        val motion = OneUiMotion.isEnabled(this)
+        val leftForApp = OneUiMotion.leftForApp(this)
+        pendingOneUiReveal = motion && leftForApp
+        pendingUnlockReveal = motion && !leftForApp && prefs.oneUiUnlockMotion.get()
+    }
+
+    private fun playUnlockReveal() {
+        pendingUnlockReveal = false
+        pendingOneUiReveal = false
+        OneUiMotion.playHomeReveal(this)
     }
 
     override fun startActivitySafely(v: View?, intent: Intent, item: ItemInfo?): RunnableList? {
@@ -511,6 +540,11 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onResume() {
         super.onResume()
+        if (pendingUnlockReveal) {
+            // Still behind the lock screen: wait for the unlock broadcast instead.
+            val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+            if (!locked) playUnlockReveal()
+        }
         if (pendingOneUiReveal) {
             pendingOneUiReveal = false
             if (AbstractFloatingView.getOpenView<AbstractFloatingView>(this, AbstractFloatingView.TYPE_ICON_SURFACE) == null) {
@@ -547,6 +581,10 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onDestroy() {
         super.onDestroy()
+        try {
+            unregisterReceiver(unlockReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()
     }

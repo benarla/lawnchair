@@ -773,6 +773,8 @@
     <string name="fallback_blur_tint_description">Tints the blur with the theme accent colour</string>
     <string name="fallback_blur_tint_strength">Tint strength</string>
     <string name="one_ui_motion_speed_label">Animation speed</string>
+    <string name="one_ui_unlock_motion_label">Animate unlock</string>
+    <string name="one_ui_unlock_motion_description">When you unlock to the home screen, play the same animation as when returning from an app.</string>
     <string name="one_ui_motion_label">Match One UI animations</string>
     <string name="one_ui_motion_description">Smoother transitions: when you open an app the home screen zooms out, the dock slides away and the icon grows; when you return home the motion plays the other way.</string>
     <string name="fold_continuity_label">Keep state when folding/unfolding</string>
